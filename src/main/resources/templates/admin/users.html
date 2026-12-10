@@ -22,6 +22,8 @@
         </div>
     </div>
 
+    <div th:replace="~{fragments/layout :: adminNav('users')}"></div>
+
     <!-- Alert banners -->
     <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show small py-2 mb-4" role="alert">
         <i class="bi bi-check-circle-fill me-1"></i> <span th:text="${successMessage}">Success</span>

@@ -1,5 +1,8 @@
 package com.placement.dsa.service;
 
+import com.placement.dsa.dto.AccountPreferencesDto;
+import com.placement.dsa.dto.AccountProfileDto;
+import com.placement.dsa.dto.AdminProfileDto;
 import com.placement.dsa.dto.UserRegistrationDto;
 import com.placement.dsa.entity.User;
 
@@ -13,6 +16,15 @@ public interface UserService {
     User getCurrentUser();
     List<User> getAllUsers();
     User updateUserProfile(Long userId, User updatedData);
+    User updateStudentProfile(Long userId, AccountProfileDto profileDto);
+    User updateStudentPreferences(Long userId, AccountPreferencesDto preferencesDto);
+    User updateStudentProfileAndPreferences(Long userId, AccountProfileDto profileDto, AccountPreferencesDto preferencesDto);
+    User updateAdminProfile(Long userId, AdminProfileDto adminProfileDto);
+    void changePassword(Long userId, String currentPassword, String newPassword, String confirmPassword);
+    EmailSendResult initiateEmailChange(Long userId, String newEmail, String currentPassword);
+    OtpValidationResult confirmEmailChange(Long userId, String newEmail, String otp);
+    void deleteOwnStudentAccount(Long userId, String currentPassword, String confirmationText);
+    long countActiveAdmins();
     void toggleUserStatus(Long userId);
     void addXpAndStreak(Long userId, int xpAmount);
 

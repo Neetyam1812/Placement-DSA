@@ -1,11 +1,27 @@
 package com.placement.dsa.controller;
 
+import com.placement.dsa.ai.AIService;
+import com.placement.dsa.dto.AdminProfileDto;
+import com.placement.dsa.dto.ChangePasswordDto;
+import com.placement.dsa.dto.PlatformSettingsDto;
 import com.placement.dsa.entity.Company;
 import com.placement.dsa.entity.DailyProblem;
+import com.placement.dsa.entity.User;
 import com.placement.dsa.service.*;
+import jakarta.validation.Valid;
+import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import javax.sql.DataSource;
+import java.security.Principal;
+import java.sql.Connection;
+import java.sql.DatabaseMetaData;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 @Controller
 @RequestMapping("/admin")
@@ -17,19 +33,37 @@ public class AdminController {
     private final CompanyService companyService;
     private final AcademicPaperService paperService;
     private final AptitudeService aptitudeService;
+    private final SystemSettingService systemSettingService;
+    private final ActivityService activityService;
+    private final EmailService emailService;
+    private final AIService aiService;
+    private final DataSource dataSource;
+    private final Environment environment;
 
     public AdminController(AdminService adminService,
                            UserService userService,
                            ProblemService problemService,
                            CompanyService companyService,
                            AcademicPaperService paperService,
-                           AptitudeService aptitudeService) {
+                           AptitudeService aptitudeService,
+                           SystemSettingService systemSettingService,
+                           ActivityService activityService,
+                           EmailService emailService,
+                           AIService aiService,
+                           DataSource dataSource,
+                           Environment environment) {
         this.adminService = adminService;
         this.userService = userService;
         this.problemService = problemService;
         this.companyService = companyService;
         this.paperService = paperService;
         this.aptitudeService = aptitudeService;
+        this.systemSettingService = systemSettingService;
+        this.activityService = activityService;
+        this.emailService = emailService;
+        this.aiService = aiService;
+        this.dataSource = dataSource;
+        this.environment = environment;
     }
 
     @GetMapping({"", "/dashboard"})
@@ -243,5 +277,208 @@ public class AdminController {
     public String deletePaper(@PathVariable Long id) {
         paperService.deletePaper(id);
         return "redirect:/admin/papers?deleted=true";
+    }
+
+    // ── Admin Own Account Management ──────────────────────────────────────
+
+    @GetMapping("/account")
+    public String adminAccount(Principal principal, Model model) {
+        User admin = resolveAdminUser(principal);
+        if (admin == null) {
+            return "redirect:/login";
+        }
+        if (!model.containsAttribute("adminProfileForm")) {
+            model.addAttribute("adminProfileForm", AdminProfileDto.builder()
+                    .fullName(admin.getFullName())
+                    .designation(admin.getDesignation())
+                    .bio(admin.getBio())
+                    .build());
+        }
+        if (!model.containsAttribute("adminPasswordForm")) {
+            model.addAttribute("adminPasswordForm", new ChangePasswordDto());
+        }
+        model.addAttribute("admin", admin);
+        model.addAttribute("activeAdminCount", userService.countActiveAdmins());
+        model.addAttribute("recentActivities", activityService.getRecentActivities(admin.getId()));
+        return "admin/account";
+    }
+
+    @PostMapping("/account/profile")
+    public String updateAdminProfile(@Valid @ModelAttribute("adminProfileForm") AdminProfileDto form,
+                                     BindingResult bindingResult,
+                                     Principal principal,
+                                     RedirectAttributes redirectAttributes) {
+        User admin = resolveAdminUser(principal);
+        if (admin == null) {
+            return "redirect:/login";
+        }
+        if (bindingResult.hasErrors()) {
+            String msg = bindingResult.getFieldError() != null
+                    ? bindingResult.getFieldError().getDefaultMessage()
+                    : "Please check your profile inputs.";
+            redirectAttributes.addFlashAttribute("errorMessage", msg);
+            redirectAttributes.addFlashAttribute("adminProfileForm", form);
+            return "redirect:/admin/account";
+        }
+        try {
+            userService.updateAdminProfile(admin.getId(), form);
+            redirectAttributes.addFlashAttribute("successMessage", "Administrator profile updated successfully.");
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+            redirectAttributes.addFlashAttribute("adminProfileForm", form);
+        }
+        return "redirect:/admin/account";
+    }
+
+    @PostMapping("/account/password")
+    public String changeAdminPassword(@Valid @ModelAttribute("adminPasswordForm") ChangePasswordDto form,
+                                      BindingResult bindingResult,
+                                      Principal principal,
+                                      RedirectAttributes redirectAttributes) {
+        User admin = resolveAdminUser(principal);
+        if (admin == null) {
+            return "redirect:/login";
+        }
+        if (bindingResult.hasErrors()) {
+            String msg = bindingResult.getFieldError() != null
+                    ? bindingResult.getFieldError().getDefaultMessage()
+                    : "Please provide valid password fields.";
+            redirectAttributes.addFlashAttribute("errorMessage", msg);
+            return "redirect:/admin/account";
+        }
+        try {
+            userService.changePassword(admin.getId(), form.getCurrentPassword(), form.getNewPassword(), form.getConfirmPassword());
+            redirectAttributes.addFlashAttribute("successMessage", "Administrator password updated successfully.");
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+        }
+        return "redirect:/admin/account";
+    }
+
+    // ── Platform Settings & Masked System Diagnostics ─────────────────────
+
+    @GetMapping("/settings")
+    public String platformSettings(Principal principal, Model model) {
+        User admin = resolveAdminUser(principal);
+        if (!model.containsAttribute("settingsForm")) {
+            model.addAttribute("settingsForm", systemSettingService.getPlatformSettings());
+        }
+        model.addAttribute("diagnostics", buildMaskedDiagnostics());
+        model.addAttribute("adminEmail", admin != null ? admin.getEmail() : "");
+        return "admin/settings";
+    }
+
+    @PostMapping("/settings/save")
+    public String savePlatformSettings(@Valid @ModelAttribute("settingsForm") PlatformSettingsDto settingsForm,
+                                       BindingResult bindingResult,
+                                       Principal principal,
+                                       RedirectAttributes redirectAttributes) {
+        User admin = resolveAdminUser(principal);
+        if (bindingResult.hasErrors()) {
+            String msg = bindingResult.getFieldError() != null
+                    ? bindingResult.getFieldError().getDefaultMessage()
+                    : "Please review platform settings inputs.";
+            redirectAttributes.addFlashAttribute("errorMessage", msg);
+            redirectAttributes.addFlashAttribute("settingsForm", settingsForm);
+            return "redirect:/admin/settings";
+        }
+        String actor = principal != null ? principal.getName() : (admin != null ? admin.getUsername() : "admin");
+        systemSettingService.savePlatformSettings(settingsForm, actor);
+        if (admin != null) {
+            activityService.recordActivity(admin, "SETTINGS_UPDATED",
+                    "Updated Platform Settings",
+                    "Saved global registration, banner, and AI mode controls.",
+                    "bi-sliders", "UPDATED", admin.getId());
+        }
+        redirectAttributes.addFlashAttribute("successMessage", "Platform settings saved successfully.");
+        return "redirect:/admin/settings";
+    }
+
+    @PostMapping("/settings/test-email")
+    public String sendAdminDiagnosticEmail(Principal principal, RedirectAttributes redirectAttributes) {
+        User admin = resolveAdminUser(principal);
+        if (admin == null || admin.getEmail() == null || admin.getEmail().isBlank()) {
+            redirectAttributes.addFlashAttribute("errorMessage", "Current administrator email address could not be resolved.");
+            return "redirect:/admin/settings";
+        }
+        EmailSendResult result = emailService.sendTestEmailWithResult(admin.getEmail(), admin.getFullName());
+        if (result.sent()) {
+            redirectAttributes.addFlashAttribute("successMessage",
+                    "Test diagnostic email sent successfully to " + admin.getEmail() + ".");
+        } else {
+            redirectAttributes.addFlashAttribute("errorMessage",
+                    result.failureMessage() != null ? result.failureMessage()
+                            : "SMTP test email could not be delivered.");
+        }
+        return "redirect:/admin/settings";
+    }
+
+    private User resolveAdminUser(Principal principal) {
+        if (principal != null && principal.getName() != null) {
+            return userService.findByUsername(principal.getName())
+                    .or(() -> userService.findByEmail(principal.getName()))
+                    .orElseGet(userService::getCurrentUser);
+        }
+        return userService.getCurrentUser();
+    }
+
+    private Map<String, String> buildMaskedDiagnostics() {
+        Map<String, String> diag = new LinkedHashMap<>();
+        String[] profiles = environment.getActiveProfiles();
+        diag.put("activeProfiles", profiles.length > 0 ? String.join(", ", profiles) : "default");
+
+        try (Connection conn = dataSource.getConnection()) {
+            DatabaseMetaData meta = conn.getMetaData();
+            diag.put("dbEngine", meta.getDatabaseProductName() + " " + meta.getDatabaseProductVersion());
+            diag.put("dbHostSanitized", sanitizeJdbcUrl(meta.getURL()));
+        } catch (Exception e) {
+            diag.put("dbEngine", "Connection Check Unavailable");
+            diag.put("dbHostSanitized", "Error inspecting datasource metadata");
+        }
+
+        String schema = environment.getProperty("app.db.schema",
+                environment.getProperty("spring.jpa.properties.hibernate.default_schema", "placement_dsa"));
+        diag.put("dbSchema", schema);
+        String dbPass = environment.getProperty("spring.datasource.password", "");
+        diag.put("dbCredentials", (dbPass != null && !dbPass.isEmpty()) ? "Configured (masked)" : "Not Set / Empty");
+
+        String aiConfigured = environment.getProperty("ai.provider", environment.getProperty("AI_PROVIDER", "fallback"));
+        diag.put("aiConfiguredProvider", aiConfigured);
+        diag.put("aiActiveProvider", aiService.getActiveProviderName());
+        boolean hasGeminiKey = hasNonBlankProp("gemini.api.key", "ai.api.key", "GEMINI_API_KEY", "AI_API_KEY");
+        boolean hasOpenAiKey = hasNonBlankProp("openai.api.key", "OPENAI_API_KEY");
+        diag.put("aiKeyStatus", (hasGeminiKey || hasOpenAiKey) ? "Configured (masked)" : "Not Configured (Fallback Ready)");
+
+        boolean mailOk = emailService.isMailConfigured();
+        diag.put("mailConfigured", mailOk ? "Configured" : "Not Configured");
+        String maskedSender = emailService.getMaskedSenderEmail();
+        diag.put("mailSenderMasked", (maskedSender != null && !maskedSender.isBlank()) ? maskedSender : "Not Set");
+        diag.put("mailPasswordStatus", mailOk ? "Configured (masked)" : "Not Set");
+        return diag;
+    }
+
+    private boolean hasNonBlankProp(String... keys) {
+        for (String key : keys) {
+            String val = environment.getProperty(key);
+            if (val != null && !val.trim().isEmpty()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private String sanitizeJdbcUrl(String rawUrl) {
+        if (rawUrl == null || rawUrl.isBlank()) {
+            return "Unknown";
+        }
+        String noQuery = rawUrl.contains("?") ? rawUrl.substring(0, rawUrl.indexOf('?')) : rawUrl;
+        int schemeIdx = noQuery.indexOf("://");
+        if (schemeIdx >= 0) {
+            int atIdx = noQuery.indexOf('@', schemeIdx + 3);
+            if (atIdx >= 0) {
+                return noQuery.substring(0, schemeIdx + 3) + noQuery.substring(atIdx + 1);
+            }
+        }
+        return noQuery;
     }
 }

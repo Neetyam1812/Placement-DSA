@@ -28,4 +28,17 @@ public interface EmailService {
                 : "Gmail SMTP credentials (GMAIL_USERNAME / GMAIL_APP_PASSWORD) are not configured on the server.";
         return EmailSendResult.failure(configured, fallbackMsg);
     }
+
+    default EmailSendResult sendTestEmailWithResult(String toEmail, String recipientName) {
+        boolean configured = isMailConfigured();
+        if (!configured) {
+            return EmailSendResult.failure(false,
+                    "Gmail SMTP credentials (GMAIL_USERNAME / GMAIL_APP_PASSWORD) are not configured on the server.");
+        }
+        return EmailSendResult.success();
+    }
+
+    default String getMaskedSenderEmail() {
+        return "";
+    }
 }

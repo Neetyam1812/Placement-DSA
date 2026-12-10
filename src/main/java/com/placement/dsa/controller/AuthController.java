@@ -7,8 +7,10 @@ import com.placement.dsa.service.EmailSendResult;
 import com.placement.dsa.service.EmailService;
 import com.placement.dsa.service.OtpService;
 import com.placement.dsa.service.OtpValidationResult;
+import com.placement.dsa.service.SystemSettingService;
 import com.placement.dsa.service.UserService;
 import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -28,6 +30,9 @@ public class AuthController {
     private final OtpService otpService;
     private final EmailService emailService;
 
+    @Autowired(required = false)
+    private SystemSettingService systemSettingService;
+
     public AuthController(UserService userService, OtpService otpService, EmailService emailService) {
         this.userService = userService;
         this.otpService = otpService;
@@ -44,6 +49,10 @@ public class AuthController {
         if (!model.containsAttribute("user")) {
             model.addAttribute("user", new UserRegistrationDto());
         }
+        boolean regEnabled = systemSettingService == null || systemSettingService.isRegistrationEnabled();
+        boolean requireVerify = systemSettingService == null || systemSettingService.isEmailVerificationRequired();
+        model.addAttribute("registrationEnabled", regEnabled);
+        model.addAttribute("requireEmailVerification", requireVerify);
         return "auth/register";
     }
 
@@ -52,6 +61,18 @@ public class AuthController {
                                BindingResult result,
                                Model model,
                                RedirectAttributes redirectAttributes) {
+        boolean regEnabled = systemSettingService == null || systemSettingService.isRegistrationEnabled();
+        boolean requireVerify = systemSettingService == null || systemSettingService.isEmailVerificationRequired();
+        model.addAttribute("registrationEnabled", regEnabled);
+        model.addAttribute("requireEmailVerification", requireVerify);
+
+        if (!regEnabled) {
+            registrationDto.setPassword(null);
+            registrationDto.setConfirmPassword(null);
+            model.addAttribute("error", "New student registrations are currently paused by an administrator.");
+            return "auth/register";
+        }
+
         if (result.hasErrors()) {
             registrationDto.setPassword(null);
             registrationDto.setConfirmPassword(null);
@@ -60,6 +81,9 @@ public class AuthController {
 
         try {
             User user = userService.registerUser(registrationDto);
+            if (!requireVerify) {
+                return "redirect:/login?registered=true";
+            }
             EmailSendResult sendResult = userService.sendVerificationOtpWithResult(user.getEmail());
             if (!sendResult.sent() && sendResult.failureMessage() != null) {
                 redirectAttributes.addFlashAttribute("deliveryError", sendResult.failureMessage());

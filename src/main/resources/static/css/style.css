@@ -850,6 +850,23 @@ th.table-light:not(.paper-document *) {
     font-weight: 400;
 }
 
+.form-select option {
+    background-color: #191333;
+    color: #F8FAFC;
+}
+
+.form-control:disabled,
+.form-control[readonly],
+.form-select:disabled {
+    background-color: rgba(16, 11, 36, 0.45);
+    color: #CBD5E1;
+    border-color: rgba(255, 255, 255, 0.10);
+}
+
+.form-text {
+    color: var(--text-muted) !important;
+}
+
 .form-label {
     font-weight: 600;
     font-size: 0.8rem;
@@ -3106,6 +3123,30 @@ main,
     width: 240px;
     height: 240px;
     background: radial-gradient(circle, var(--purple-accent) 0%, transparent 70%);
+}
+
+/* Account Profile Avatar Badge */
+.account-avatar-badge {
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--neon-cyan), var(--primary-purple));
+    color: #FFFFFF;
+    font-size: 1.6rem;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 22px rgba(34, 211, 238, 0.32);
+    border: 2px solid rgba(255, 255, 255, 0.22);
+    flex-shrink: 0;
+}
+
+.account-stat-tile {
+    background: rgba(16, 11, 36, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: var(--radius-md);
+    padding: 10px 12px;
 }
 
 /* Accessibility: Reduced Motion Override */

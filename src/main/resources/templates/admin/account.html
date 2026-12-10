@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Admin Account')}"></head>
+<body class="bg-light">
+
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="container py-4 max-w-1200">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-2 border-bottom gap-2">
+        <div>
+            <h3 class="fw-bold mb-1"><i class="bi bi-person-badge text-cyan me-2"></i> Administrator Account</h3>
+            <p class="text-muted mb-0 small">Manage your administrator identity, designation, password policy, and security log.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a th:href="@{/admin/settings}" class="btn btn-sm btn-outline-info">
+                <i class="bi bi-sliders me-1"></i> Platform Settings
+            </a>
+            <a th:href="@{/admin}" class="btn btn-sm btn-outline-custom">
+                <i class="bi bi-arrow-left me-1"></i> Admin Console
+            </a>
+        </div>
+    </div>
+
+    <div th:replace="~{fragments/layout :: adminNav('account')}"></div>
+
+    <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show py-2 small mb-4" role="status">
+        <i class="bi bi-check-circle-fill me-2"></i> <span th:text="${successMessage}">Updated.</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show py-2 small mb-4" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-2"></i> <span th:text="${errorMessage}">Error.</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+
+    <div class="row g-4">
+        <!-- Admin Identity Summary -->
+        <div class="col-lg-4">
+            <div class="card p-4 border shadow-sm rounded-4 bg-white h-100">
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <div class="account-avatar-badge"
+                         th:text="${admin.fullName != null && !admin.fullName.isBlank() ? #strings.toUpperCase(#strings.substring(admin.fullName, 0, 1)) : 'A'}">
+                        A
+                    </div>
+                    <div class="min-w-0">
+                        <h5 class="fw-bold text-white mb-0 text-truncate"
+                            th:text="${admin.fullName != null && !admin.fullName.isBlank() ? admin.fullName : admin.username}">Administrator</h5>
+                        <div class="text-muted small">@<span th:text="${admin.username}">admin</span></div>
+                        <div class="mt-1 d-flex flex-wrap gap-1">
+                            <span class="badge bg-danger">Administrator</span>
+                            <span th:if="${admin.designation != null && !admin.designation.isBlank()}"
+                                  class="badge bg-info text-dark" th:text="${admin.designation}">Placement Coordinator</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="small text-secondary mb-2 text-break">
+                    <i class="bi bi-envelope me-1 text-cyan"></i> <span th:text="${admin.email}">admin@placementdsa.com</span>
+                </div>
+                <p th:if="${admin.bio != null && !admin.bio.isBlank()}" class="small text-secondary mb-3" th:text="${admin.bio}"></p>
+
+                <hr class="border-secondary my-3">
+
+                <div class="small d-flex flex-column gap-2">
+                    <div class="d-flex justify-content-between">
+                        <span class="text-muted">Account Status</span>
+                        <span class="badge bg-success" th:if="${admin.enabled}">Active</span>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span class="text-muted">Active Admins</span>
+                        <strong class="text-white" th:text="${activeAdminCount}">1</strong>
+                    </div>
+                    <div class="d-flex justify-content-between" th:if="${admin.createdAt != null}">
+                        <span class="text-muted">Member Since</span>
+                        <strong class="text-white" th:text="${#temporals.format(admin.createdAt, 'MMM dd, yyyy')}">Jan 01, 2026</strong>
+                    </div>
+                </div>
+
+                <div class="alert alert-info py-2 px-3 small mt-4 mb-0">
+                    <i class="bi bi-shield-lock me-1"></i>
+                    Security policy: Administrator accounts are protected against self-deletion or accidental deactivation.
+                </div>
+            </div>
+        </div>
+
+        <!-- Admin Forms & Activity -->
+        <div class="col-lg-8 d-flex flex-column gap-4">
+            <!-- Profile Form -->
+            <div class="card p-4 border shadow-sm rounded-4 bg-white">
+                <h6 class="fw-bold text-white mb-3"><i class="bi bi-person-gear me-2 text-cyan"></i> Administrator Profile</h6>
+                <form th:action="@{/admin/account/profile}" th:object="${adminProfileForm}" method="post" class="row g-3">
+                    <div class="col-md-6">
+                        <label for="adminFullName" class="form-label">Full Name *</label>
+                        <input type="text" id="adminFullName" th:field="*{fullName}" class="form-control" minlength="2" maxlength="100" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="adminDesignation" class="form-label">Designation / Title</label>
+                        <input type="text" id="adminDesignation" th:field="*{designation}" class="form-control" maxlength="120"
+                               placeholder="e.g. Placement Coordinator / TPO">
+                    </div>
+                    <div class="col-12">
+                        <label for="adminBio" class="form-label">Bio / Notes</label>
+                        <textarea id="adminBio" th:field="*{bio}" class="form-control" rows="2" maxlength="500"
+                                  placeholder="Optional coordinator summary or department office details..."></textarea>
+                    </div>
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-brand-primary btn-sm px-4">
+                            <i class="bi bi-save me-1"></i> Save Admin Profile
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Password Form -->
+            <div class="card p-4 border shadow-sm rounded-4 bg-white">
+                <h6 class="fw-bold text-white mb-1"><i class="bi bi-key me-2 text-cyan"></i> Change Administrator Password</h6>
+                <p class="text-muted small mb-3">Administrator passwords must be at least 8 characters long.</p>
+                <form th:action="@{/admin/account/password}" th:object="${adminPasswordForm}" method="post" class="row g-3">
+                    <div class="col-12">
+                        <label for="adminCurrentPwd" class="form-label">Current Password *</label>
+                        <div class="input-group">
+                            <input type="password" id="adminCurrentPwd" th:field="*{currentPassword}" class="form-control" required autocomplete="current-password">
+                            <button type="button" class="btn btn-outline-secondary btn-toggle-admin-pwd" data-target="adminCurrentPwd" aria-label="Toggle visibility">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="adminNewPwd" class="form-label">New Password * (min 8 chars)</label>
+                        <div class="input-group">
+                            <input type="password" id="adminNewPwd" th:field="*{newPassword}" class="form-control" minlength="8" required autocomplete="new-password">
+                            <button type="button" class="btn btn-outline-secondary btn-toggle-admin-pwd" data-target="adminNewPwd" aria-label="Toggle visibility">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="adminConfirmPwd" class="form-label">Confirm Password *</label>
+                        <div class="input-group">
+                            <input type="password" id="adminConfirmPwd" th:field="*{confirmPassword}" class="form-control" minlength="8" required autocomplete="new-password">
+                            <button type="button" class="btn btn-outline-secondary btn-toggle-admin-pwd" data-target="adminConfirmPwd" aria-label="Toggle visibility">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-brand-primary btn-sm px-4">
+                            <i class="bi bi-shield-lock me-1"></i> Update Password
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Admin Activity Log -->
+            <div class="card p-4 border shadow-sm rounded-4 bg-white">
+                <h6 class="fw-bold text-white mb-3"><i class="bi bi-clock-history me-2 text-cyan"></i> Recent Administrator Security Activity</h6>
+                <div th:if="${recentActivities == null || recentActivities.empty}" class="small text-muted">
+                    No recent administrator activity recorded yet.
+                </div>
+                <div th:if="${recentActivities != null && !recentActivities.empty}" class="d-flex flex-column gap-2">
+                    <div th:each="act : ${recentActivities}" class="account-stat-tile d-flex justify-content-between align-items-start gap-2">
+                        <div>
+                            <div class="fw-semibold text-white small" th:text="${act.title}">Activity</div>
+                            <div class="text-muted" style="font-size: 0.78rem;" th:text="${act.description}">Description</div>
+                        </div>
+                        <div class="text-end flex-shrink-0">
+                            <span class="badge bg-secondary" th:text="${act.status}">UPDATED</span>
+                            <div class="text-muted mt-1" style="font-size: 0.72rem;" th:text="${act.relativeTime != null ? act.relativeTime : act.formattedTime}">Just now</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('.btn-toggle-admin-pwd').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            const target = document.getElementById(this.getAttribute('data-target'));
+            if (!target) return;
+            const show = target.type === 'password';
+            target.type = show ? 'text' : 'password';
+            const icon = this.querySelector('i');
+            if (icon) icon.className = show ? 'bi bi-eye-slash' : 'bi bi-eye';
+        });
+    });
+});
+</script>
+</body>
+</html>

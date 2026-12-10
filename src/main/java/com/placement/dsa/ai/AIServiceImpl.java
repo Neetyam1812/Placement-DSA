@@ -5,6 +5,8 @@ import com.placement.dsa.entity.AcademicPaper;
 import com.placement.dsa.entity.DailyProblem;
 import com.placement.dsa.entity.MockInterview;
 import com.placement.dsa.entity.MockInterviewQuestion;
+import com.placement.dsa.service.SystemSettingService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -23,6 +25,9 @@ public class AIServiceImpl implements AIService {
     @Value("${ai.provider:${AI_PROVIDER:demo}}")
     private String configuredProvider;
 
+    @Autowired(required = false)
+    private SystemSettingService systemSettingService;
+
     public AIServiceImpl(DemoProvider demoProvider,
                           GeminiProvider geminiProvider,
                           OpenAIProvider openAIProvider) {
@@ -32,6 +37,10 @@ public class AIServiceImpl implements AIService {
     }
 
     private AIProvider getProvider() {
+        if (systemSettingService != null && "fallback".equalsIgnoreCase(
+                systemSettingService.getSetting(SystemSettingService.KEY_AI_DEFAULT_MODE, "auto"))) {
+            return demoProvider;
+        }
         if ("gemini".equalsIgnoreCase(configuredProvider) && geminiProvider.isConfigured()) {
             return geminiProvider;
         } else if ("openai".equalsIgnoreCase(configuredProvider) && openAIProvider.isConfigured()) {

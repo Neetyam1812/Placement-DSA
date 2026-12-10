@@ -194,6 +194,37 @@ public class EmailServiceImpl implements EmailService {
         );
     }
 
+    @Override
+    public EmailSendResult sendTestEmailWithResult(String toEmail, String recipientName) {
+        String safeName = recipientName != null && !recipientName.isBlank() ? recipientName.trim() : "Administrator";
+        String html = buildEmailTemplate(
+                "SMTP Configuration Test",
+                safeName,
+                "This is a verification test from your Placement DSA Admin Settings console confirming outbound mail configuration.",
+                "SMTP-OK",
+                "No action is required. You can safely ignore this diagnostic message."
+        );
+        return sendEmailInternal(
+                toEmail,
+                "Placement DSA — Admin SMTP Diagnostic Test",
+                html,
+                "admin SMTP test"
+        );
+    }
+
+    @Override
+    public String getMaskedSenderEmail() {
+        String u = getEffectiveUsername();
+        if (u == null || u.isBlank()) {
+            return "";
+        }
+        int atIdx = u.indexOf('@');
+        if (atIdx <= 2) {
+            return "***" + (atIdx >= 0 ? u.substring(atIdx) : "");
+        }
+        return u.substring(0, 2) + "***" + u.substring(atIdx);
+    }
+
     private EmailSendResult sendEmailInternal(String toEmail, String subject, String htmlContent, String emailKind) {
         if (toEmail == null || toEmail.isBlank()) {
             log.warn("Aborted sending {} email: recipient address is blank.", emailKind);

@@ -1,5 +1,8 @@
 package com.placement.dsa.service.impl;
 
+import com.placement.dsa.dto.AccountPreferencesDto;
+import com.placement.dsa.dto.AccountProfileDto;
+import com.placement.dsa.dto.AdminProfileDto;
 import com.placement.dsa.dto.UserRegistrationDto;
 import com.placement.dsa.entity.Portfolio;
 import com.placement.dsa.entity.Role;
@@ -12,9 +15,11 @@ import com.placement.dsa.service.EmailSendResult;
 import com.placement.dsa.service.EmailService;
 import com.placement.dsa.service.OtpService;
 import com.placement.dsa.service.OtpValidationResult;
+import com.placement.dsa.service.SystemSettingService;
 import com.placement.dsa.service.UserService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -23,6 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -47,6 +53,9 @@ public class UserServiceImpl implements UserService {
     private final AcademicPaperRepository academicPaperRepository;
     private final UserBadgeRepository userBadgeRepository;
     private final UserQuestionHistoryRepository userQuestionHistoryRepository;
+
+    @Autowired(required = false)
+    private SystemSettingService systemSettingService;
 
     public UserServiceImpl(UserRepository userRepository,
                            RoleRepository roleRepository,
@@ -87,6 +96,9 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional
     public User registerUser(UserRegistrationDto dto) {
+        if (!isRegistrationEnabled()) {
+            throw new IllegalArgumentException("New student registrations are currently paused by an administrator.");
+        }
         if (dto.getFullName() == null || dto.getFullName().isBlank()) {
             throw new IllegalArgumentException("Full Name is required.");
         }
@@ -125,6 +137,10 @@ public class UserServiceImpl implements UserService {
                 if (dto.getDegree() != null) existing.setDegree(dto.getDegree());
                 if (dto.getGraduationYear() != null) existing.setGraduationYear(dto.getGraduationYear());
                 if (dto.getPreferredLanguage() != null) existing.setPreferredLanguage(dto.getPreferredLanguage());
+                if (!isEmailVerificationRequired()) {
+                    existing.setEmailVerified(true);
+                    existing.setEnabled(true);
+                }
                 return userRepository.save(existing);
             }
         }
@@ -136,6 +152,7 @@ public class UserServiceImpl implements UserService {
         Role studentRole = roleRepository.findByName("ROLE_STUDENT")
                 .orElseGet(() -> roleRepository.save(new Role(null, "ROLE_STUDENT")));
 
+        boolean requireVerification = isEmailVerificationRequired();
         User user = User.builder()
                 .username(requestedUsername)
                 .email(normalizedEmail)
@@ -147,8 +164,8 @@ public class UserServiceImpl implements UserService {
                 .preferredLanguage(dto.getPreferredLanguage() != null ? dto.getPreferredLanguage() : "Java")
                 .streak(0)
                 .xp(0)
-                .enabled(false) // Account stays disabled until email is verified via OTP
-                .emailVerified(false)
+                .enabled(!requireVerification) // Enabled immediately only if admin disabled email verification
+                .emailVerified(!requireVerification)
                 .build();
 
         user.getRoles().add(studentRole);
@@ -406,6 +423,33 @@ public class UserServiceImpl implements UserService {
         }
 
         // 5. Clean up associated account records safely within transaction without affecting other users or shared papers
+        purgeStudentAccountData(targetUser);
+        log.info("Administrator '{}' successfully deleted student account #{}", currentAdminUsername, targetUserId);
+    }
+
+    @Override
+    @Transactional
+    public void deleteOwnStudentAccount(Long userId, String currentPassword, String confirmationText) {
+        User targetUser = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User account not found with ID: " + userId));
+
+        if (isAdminUser(targetUser)) {
+            throw new IllegalStateException("Security Rule: Administrator accounts cannot be self-deleted.");
+        }
+        if (confirmationText == null || !"DELETE".equals(confirmationText.trim())) {
+            throw new IllegalArgumentException("Confirmation failed: Please type DELETE in uppercase to confirm account deletion.");
+        }
+        if (currentPassword == null || currentPassword.isEmpty()
+                || !passwordEncoder.matches(currentPassword, targetUser.getPassword())) {
+            throw new IllegalArgumentException("Current password is incorrect.");
+        }
+
+        purgeStudentAccountData(targetUser);
+        log.info("Student '{}' (#{}) permanently deleted their own account.", targetUser.getUsername(), userId);
+    }
+
+    private void purgeStudentAccountData(User targetUser) {
+        Long targetUserId = targetUser.getId();
         try {
             // Delete verification OTP tokens belonging to this account's email (case-insensitive)
             tokenRepository.deleteAllByEmailIgnoreCase(targetUser.getEmail());
@@ -468,10 +512,8 @@ public class UserServiceImpl implements UserService {
 
             // Delete user record (allows email/username re-registration cleanly)
             userRepository.delete(targetUser);
-
-            log.info("Administrator '{}' successfully deleted student account #{}", currentAdminUsername, targetUserId);
         } catch (Exception e) {
-            log.error("Failed to delete student account #{}: {}", targetUserId, e.getMessage(), e);
+            log.error("Failed to purge student account #{}: {}", targetUserId, e.getMessage(), e);
             throw new RuntimeException("Could not delete student account: " + e.getMessage(), e);
         }
     }
@@ -572,6 +614,216 @@ public class UserServiceImpl implements UserService {
                 "bi-person-circle", "UPDATED", savedUser.getId());
 
         return savedUser;
+    }
+
+    @Override
+    @Transactional
+    public User updateStudentProfile(Long userId, AccountProfileDto profileDto) {
+        return updateStudentProfileAndPreferences(userId, profileDto, null);
+    }
+
+    @Override
+    @Transactional
+    public User updateStudentPreferences(Long userId, AccountPreferencesDto preferencesDto) {
+        return updateStudentProfileAndPreferences(userId, null, preferencesDto);
+    }
+
+    @Override
+    @Transactional
+    public User updateStudentProfileAndPreferences(Long userId, AccountProfileDto profileDto, AccountPreferencesDto preferencesDto) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found: " + userId));
+
+        if (profileDto != null) {
+            String fullName = trimToNull(profileDto.getFullName());
+            if (fullName == null || fullName.length() < 2) {
+                throw new IllegalArgumentException("Full Name must be at least 2 characters.");
+            }
+            user.setFullName(fullName);
+            user.setCollege(trimToNull(profileDto.getCollege()));
+            user.setDegree(trimToNull(profileDto.getDegree()));
+            user.setGraduationYear(profileDto.getGraduationYear());
+            user.setTargetRole(trimToNull(profileDto.getTargetRole()));
+            user.setBio(trimToNull(profileDto.getBio()));
+            user.setGithubUrl(sanitizeOptionalHttpUrl(profileDto.getGithubUrl(), "GitHub URL"));
+            user.setLinkedinUrl(sanitizeOptionalHttpUrl(profileDto.getLinkedinUrl(), "LinkedIn URL"));
+        }
+
+        if (preferencesDto != null) {
+            String lang = trimToNull(preferencesDto.getPreferredLanguage());
+            if (lang != null && Set.of("Java", "Python", "C++", "C").contains(lang)) {
+                user.setPreferredLanguage(lang);
+            }
+            Integer goal = preferencesDto.getDailyProblemGoal();
+            if (goal != null) {
+                user.setDailyProblemGoal(Math.min(20, Math.max(1, goal)));
+            }
+            String diff = trimToNull(preferencesDto.getDefaultDifficulty());
+            if (diff != null && Set.of("Easy", "Medium", "Hard").contains(diff)) {
+                user.setDefaultDifficulty(diff);
+            }
+            user.setEmailNotifications(preferencesDto.isEmailNotifications());
+            user.setPortfolioPublic(preferencesDto.isPortfolioPublic());
+        }
+
+        User savedUser = userRepository.save(user);
+        String title = (profileDto != null && preferencesDto == null) ? "Updated Profile Information"
+                : (profileDto == null && preferencesDto != null) ? "Updated Practice Preferences"
+                : "Updated Account Profile & Preferences";
+        String desc = (profileDto != null && preferencesDto == null)
+                ? "Updated personal profile, bio, and academic links."
+                : "Updated study goals, coding preferences, and notifications.";
+        activityService.recordActivity(savedUser, "PROFILE_UPDATED", title, desc,
+                "bi-person-circle", "UPDATED", savedUser.getId());
+        return savedUser;
+    }
+
+    @Override
+    @Transactional
+    public User updateAdminProfile(Long userId, AdminProfileDto adminProfileDto) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found: " + userId));
+        if (!isAdminUser(user)) {
+            throw new IllegalStateException("Administrator privileges required to update admin profile.");
+        }
+        String fullName = trimToNull(adminProfileDto.getFullName());
+        if (fullName == null || fullName.length() < 2) {
+            throw new IllegalArgumentException("Full Name must be at least 2 characters.");
+        }
+        user.setFullName(fullName);
+        user.setDesignation(trimToNull(adminProfileDto.getDesignation()));
+        user.setBio(trimToNull(adminProfileDto.getBio()));
+
+        User saved = userRepository.save(user);
+        activityService.recordActivity(saved, "ADMIN_PROFILE_UPDATED",
+                "Updated Admin Profile",
+                "Updated administrator profile details and designation.",
+                "bi-shield-check", "UPDATED", saved.getId());
+        return saved;
+    }
+
+    @Override
+    @Transactional
+    public void changePassword(Long userId, String currentPassword, String newPassword, String confirmPassword) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found: " + userId));
+
+        if (currentPassword == null || currentPassword.isEmpty()
+                || !passwordEncoder.matches(currentPassword, user.getPassword())) {
+            throw new IllegalArgumentException("Current password is incorrect.");
+        }
+        int minLength = isAdminUser(user) ? 8 : 6;
+        if (newPassword == null || newPassword.length() < minLength) {
+            throw new IllegalArgumentException("New password must be at least " + minLength + " characters long.");
+        }
+        if (!newPassword.equals(confirmPassword)) {
+            throw new IllegalArgumentException("New password and confirm password do not match.");
+        }
+        if (passwordEncoder.matches(newPassword, user.getPassword())) {
+            throw new IllegalArgumentException("New password must be different from your current password.");
+        }
+
+        user.setPassword(passwordEncoder.encode(newPassword));
+        userRepository.save(user);
+
+        activityService.recordActivity(user, "PASSWORD_CHANGED",
+                "Password Changed",
+                "Updated account password securely from Account Settings.",
+                "bi-shield-lock-fill", "SECURITY", user.getId());
+        log.info("User '{}' updated account password.", user.getUsername());
+    }
+
+    @Override
+    @Transactional
+    public EmailSendResult initiateEmailChange(Long userId, String newEmail, String currentPassword) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found: " + userId));
+
+        if (currentPassword == null || currentPassword.isEmpty()
+                || !passwordEncoder.matches(currentPassword, user.getPassword())) {
+            throw new IllegalArgumentException("Current password is incorrect.");
+        }
+
+        String normalizedEmail = newEmail != null ? newEmail.trim().toLowerCase() : "";
+        if (normalizedEmail.isEmpty() || !normalizedEmail.contains("@") || normalizedEmail.contains(" ")) {
+            throw new IllegalArgumentException("Please enter a valid new email address.");
+        }
+        if (normalizedEmail.equalsIgnoreCase(user.getEmail())) {
+            throw new IllegalArgumentException("New email address must be different from your current email.");
+        }
+        if (userRepository.findByEmailIgnoreCase(normalizedEmail).isPresent()) {
+            throw new IllegalArgumentException("An account with email '" + normalizedEmail + "' is already registered.");
+        }
+
+        return otpService.resendOtpWithResult(normalizedEmail, TokenType.EMAIL_VERIFICATION, user.getFullName());
+    }
+
+    @Override
+    @Transactional
+    public OtpValidationResult confirmEmailChange(Long userId, String newEmail, String otp) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found: " + userId));
+
+        String normalizedEmail = newEmail != null ? newEmail.trim().toLowerCase() : "";
+        if (normalizedEmail.isEmpty() || !normalizedEmail.contains("@")) {
+            return OtpValidationResult.INVALID;
+        }
+        Optional<User> collision = userRepository.findByEmailIgnoreCase(normalizedEmail);
+        if (collision.isPresent() && !collision.get().getId().equals(userId)) {
+            throw new IllegalArgumentException("An account with email '" + normalizedEmail + "' is already registered.");
+        }
+
+        OtpValidationResult result = otpService.validateOtp(normalizedEmail, otp != null ? otp.trim() : "", TokenType.EMAIL_VERIFICATION);
+        if (result.isSuccess()) {
+            user.setEmail(normalizedEmail);
+            user.setEmailVerified(true);
+            userRepository.save(user);
+            activityService.recordActivity(user, "EMAIL_CHANGED",
+                    "Email Address Updated",
+                    "Verified and updated primary account email address.",
+                    "bi-envelope-check-fill", "SECURITY", user.getId());
+            log.info("User '{}' verified and switched primary email domain @{}.", user.getUsername(), getDomain(normalizedEmail));
+        }
+        return result;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public long countActiveAdmins() {
+        return userRepository.findAll().stream()
+                .filter(u -> u.isEnabled() && isAdminUser(u))
+                .count();
+    }
+
+    private boolean isAdminUser(User user) {
+        return user != null && user.getRoles().stream()
+                .anyMatch(r -> "ROLE_ADMIN".equalsIgnoreCase(r.getName()));
+    }
+
+    private boolean isRegistrationEnabled() {
+        return systemSettingService == null || systemSettingService.isRegistrationEnabled();
+    }
+
+    private boolean isEmailVerificationRequired() {
+        return systemSettingService == null || systemSettingService.isEmailVerificationRequired();
+    }
+
+    private String trimToNull(String val) {
+        if (val == null) return null;
+        String trimmed = val.trim();
+        return trimmed.isEmpty() ? null : trimmed;
+    }
+
+    private String sanitizeOptionalHttpUrl(String rawUrl, String fieldName) {
+        String clean = trimToNull(rawUrl);
+        if (clean == null) {
+            return null;
+        }
+        String lower = clean.toLowerCase();
+        if (!lower.startsWith("http://") && !lower.startsWith("https://")) {
+            throw new IllegalArgumentException(fieldName + " must start with http:// or https://.");
+        }
+        return clean;
     }
 
     @Override

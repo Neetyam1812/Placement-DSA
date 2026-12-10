@@ -1,15 +1,29 @@
 package com.placement.dsa.controller;
 
+import com.placement.dsa.dto.AccountPreferencesDto;
+import com.placement.dsa.dto.AccountProfileDto;
 import com.placement.dsa.dto.AptitudeResultDto;
+import com.placement.dsa.dto.ChangeEmailDto;
+import com.placement.dsa.dto.ChangePasswordDto;
 import com.placement.dsa.dto.PaperGenerationDto;
 import com.placement.dsa.dto.ProgressSummaryDto;
 import com.placement.dsa.entity.*;
 import com.placement.dsa.service.*;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
+import jakarta.validation.Valid;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
 import java.util.Optional;
@@ -27,6 +41,7 @@ public class WebController {
     private final AnalyticsService analyticsService;
     private final SubmissionService submissionService;
     private final com.placement.dsa.service.ActivityService activityService;
+    private final EmailService emailService;
 
     public WebController(UserService userService,
                          ProblemService problemService,
@@ -37,7 +52,8 @@ public class WebController {
                          AcademicPaperService academicPaperService,
                          AnalyticsService analyticsService,
                          SubmissionService submissionService,
-                         com.placement.dsa.service.ActivityService activityService) {
+                         com.placement.dsa.service.ActivityService activityService,
+                         EmailService emailService) {
         this.userService = userService;
         this.problemService = problemService;
         this.dailyChallengeService = dailyChallengeService;
@@ -48,6 +64,7 @@ public class WebController {
         this.analyticsService = analyticsService;
         this.submissionService = submissionService;
         this.activityService = activityService;
+        this.emailService = emailService;
     }
 
     @GetMapping("/")
@@ -383,23 +400,255 @@ public class WebController {
     }
 
     @GetMapping("/account")
-    public String account(Model model) {
+    public String account(@RequestParam(required = false, defaultValue = "profile") String tab,
+                          Model model,
+                          HttpSession session) {
         User user = userService.getCurrentUser();
         if (user == null) {
             return "redirect:/login";
         }
+        if (isAdminUser(user)) {
+            return "redirect:/admin/account";
+        }
+
+        String normalizedTab = normalizeAccountTab(tab);
+        if (!model.containsAttribute("activeTab")) {
+            model.addAttribute("activeTab", normalizedTab);
+        }
+
+        String pendingNewEmail = session != null ? (String) session.getAttribute("pendingNewEmail") : null;
+
+        if (!model.containsAttribute("profileForm")) {
+            model.addAttribute("profileForm", AccountProfileDto.builder()
+                    .fullName(user.getFullName())
+                    .college(user.getCollege())
+                    .degree(user.getDegree())
+                    .graduationYear(user.getGraduationYear())
+                    .targetRole(user.getTargetRole())
+                    .bio(user.getBio())
+                    .githubUrl(user.getGithubUrl())
+                    .linkedinUrl(user.getLinkedinUrl())
+                    .build());
+        }
+        if (!model.containsAttribute("preferencesForm")) {
+            model.addAttribute("preferencesForm", AccountPreferencesDto.builder()
+                    .preferredLanguage(user.getPreferredLanguage() != null ? user.getPreferredLanguage() : "Java")
+                    .dailyProblemGoal(user.getDailyProblemGoal() != null ? user.getDailyProblemGoal() : 2)
+                    .defaultDifficulty(user.getDefaultDifficulty() != null ? user.getDefaultDifficulty() : "Medium")
+                    .emailNotifications(!Boolean.FALSE.equals(user.getEmailNotifications()))
+                    .portfolioPublic(!Boolean.FALSE.equals(user.getPortfolioPublic()))
+                    .build());
+        }
+        if (!model.containsAttribute("passwordForm")) {
+            model.addAttribute("passwordForm", new ChangePasswordDto());
+        }
+        if (!model.containsAttribute("emailForm")) {
+            model.addAttribute("emailForm", ChangeEmailDto.builder()
+                    .newEmail(pendingNewEmail)
+                    .build());
+        }
+
         model.addAttribute("user", user);
         model.addAttribute("progress", analyticsService.getStudentProgressSummary(user.getId()));
+        model.addAttribute("recentActivities", activityService.getRecentActivities(user.getId()));
+        model.addAttribute("pendingNewEmail", pendingNewEmail);
+        model.addAttribute("mailConfigured", emailService.isMailConfigured());
         return "account";
     }
 
-    @org.springframework.web.bind.annotation.PostMapping("/account/update")
+    @PostMapping("/account/profile")
+    public String updateAccountProfile(@Valid @ModelAttribute("profileForm") AccountProfileDto profileForm,
+                                       BindingResult bindingResult,
+                                       RedirectAttributes redirectAttributes) {
+        User currentUser = userService.getCurrentUser();
+        if (currentUser == null) {
+            return "redirect:/login";
+        }
+        if (isAdminUser(currentUser)) {
+            return "redirect:/admin/account";
+        }
+        if (bindingResult.hasErrors()) {
+            redirectAttributes.addFlashAttribute("errorMessage", extractFirstBindingError(bindingResult));
+            redirectAttributes.addFlashAttribute("org.springframework.validation.BindingResult.profileForm", bindingResult);
+            redirectAttributes.addFlashAttribute("profileForm", profileForm);
+            return "redirect:/account?tab=profile";
+        }
+        try {
+            userService.updateStudentProfile(currentUser.getId(), profileForm);
+            redirectAttributes.addFlashAttribute("successMessage", "Profile information updated successfully.");
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+            redirectAttributes.addFlashAttribute("profileForm", profileForm);
+        }
+        return "redirect:/account?tab=profile";
+    }
+
+    @PostMapping("/account/preferences")
+    public String updateAccountPreferences(@Valid @ModelAttribute("preferencesForm") AccountPreferencesDto preferencesForm,
+                                           BindingResult bindingResult,
+                                           RedirectAttributes redirectAttributes) {
+        User currentUser = userService.getCurrentUser();
+        if (currentUser == null) {
+            return "redirect:/login";
+        }
+        if (isAdminUser(currentUser)) {
+            return "redirect:/admin/account";
+        }
+        if (bindingResult.hasErrors()) {
+            redirectAttributes.addFlashAttribute("errorMessage", extractFirstBindingError(bindingResult));
+            redirectAttributes.addFlashAttribute("org.springframework.validation.BindingResult.preferencesForm", bindingResult);
+            redirectAttributes.addFlashAttribute("preferencesForm", preferencesForm);
+            return "redirect:/account?tab=preferences";
+        }
+        try {
+            userService.updateStudentPreferences(currentUser.getId(), preferencesForm);
+            redirectAttributes.addFlashAttribute("successMessage", "Study goals and coding preferences saved.");
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+            redirectAttributes.addFlashAttribute("preferencesForm", preferencesForm);
+        }
+        return "redirect:/account?tab=preferences";
+    }
+
+    @PostMapping("/account/password")
+    public String changeAccountPassword(@Valid @ModelAttribute("passwordForm") ChangePasswordDto passwordForm,
+                                        BindingResult bindingResult,
+                                        RedirectAttributes redirectAttributes) {
+        User currentUser = userService.getCurrentUser();
+        if (currentUser == null) {
+            return "redirect:/login";
+        }
+        if (isAdminUser(currentUser)) {
+            return "redirect:/admin/account";
+        }
+        if (bindingResult.hasErrors()) {
+            redirectAttributes.addFlashAttribute("errorMessage", extractFirstBindingError(bindingResult));
+            return "redirect:/account?tab=security";
+        }
+        try {
+            userService.changePassword(currentUser.getId(),
+                    passwordForm.getCurrentPassword(),
+                    passwordForm.getNewPassword(),
+                    passwordForm.getConfirmPassword());
+            redirectAttributes.addFlashAttribute("successMessage", "Password updated successfully.");
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+        }
+        return "redirect:/account?tab=security";
+    }
+
+    @PostMapping("/account/email/request")
+    public String requestEmailChange(@Valid @ModelAttribute("emailForm") ChangeEmailDto emailForm,
+                                     BindingResult bindingResult,
+                                     HttpSession session,
+                                     RedirectAttributes redirectAttributes) {
+        User currentUser = userService.getCurrentUser();
+        if (currentUser == null) {
+            return "redirect:/login";
+        }
+        if (isAdminUser(currentUser)) {
+            return "redirect:/admin/account";
+        }
+        if (bindingResult.hasErrors()) {
+            redirectAttributes.addFlashAttribute("errorMessage", extractFirstBindingError(bindingResult));
+            emailForm.setCurrentPassword(null);
+            redirectAttributes.addFlashAttribute("emailForm", emailForm);
+            return "redirect:/account?tab=security";
+        }
+        try {
+            EmailSendResult result = userService.initiateEmailChange(
+                    currentUser.getId(), emailForm.getNewEmail(), emailForm.getCurrentPassword());
+            if (result.sent()) {
+                String cleanNewEmail = emailForm.getNewEmail().trim().toLowerCase();
+                if (session != null) {
+                    session.setAttribute("pendingNewEmail", cleanNewEmail);
+                }
+                redirectAttributes.addFlashAttribute("successMessage",
+                        "A 6-digit verification code has been sent to " + cleanNewEmail + ". Enter it below to confirm your new email.");
+            } else {
+                String failureMsg = result.failureMessage() != null && !result.failureMessage().isBlank()
+                        ? result.failureMessage()
+                        : "Unable to dispatch verification code to that email address right now.";
+                redirectAttributes.addFlashAttribute("errorMessage", failureMsg);
+            }
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+        }
+        return "redirect:/account?tab=security";
+    }
+
+    @PostMapping("/account/email/verify")
+    public String verifyEmailChange(@RequestParam(required = false) String newEmail,
+                                    @RequestParam String otp,
+                                    HttpSession session,
+                                    RedirectAttributes redirectAttributes) {
+        User currentUser = userService.getCurrentUser();
+        if (currentUser == null) {
+            return "redirect:/login";
+        }
+        if (isAdminUser(currentUser)) {
+            return "redirect:/admin/account";
+        }
+        String sessionEmail = session != null ? (String) session.getAttribute("pendingNewEmail") : null;
+        String targetEmail = (sessionEmail != null && !sessionEmail.isBlank()) ? sessionEmail : newEmail;
+        if (targetEmail == null || targetEmail.isBlank()) {
+            redirectAttributes.addFlashAttribute("errorMessage", "No pending email change request found. Please request a new code.");
+            return "redirect:/account?tab=security";
+        }
+        try {
+            OtpValidationResult result = userService.confirmEmailChange(currentUser.getId(), targetEmail, otp);
+            if (result.isSuccess()) {
+                if (session != null) {
+                    session.removeAttribute("pendingNewEmail");
+                }
+                redirectAttributes.addFlashAttribute("successMessage",
+                        "Your email address has been verified and updated to " + targetEmail.trim().toLowerCase() + ".");
+            } else {
+                redirectAttributes.addFlashAttribute("errorMessage", result.getMessage());
+            }
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+        }
+        return "redirect:/account?tab=security";
+    }
+
+    @PostMapping("/account/email/cancel")
+    public String cancelPendingEmailChange(HttpSession session, RedirectAttributes redirectAttributes) {
+        if (session != null) {
+            session.removeAttribute("pendingNewEmail");
+        }
+        redirectAttributes.addFlashAttribute("successMessage", "Pending email change canceled.");
+        return "redirect:/account?tab=security";
+    }
+
+    @PostMapping("/account/delete")
+    public String deleteOwnAccount(@RequestParam(required = false, defaultValue = "") String currentPassword,
+                                   @RequestParam(required = false, defaultValue = "") String confirmationText,
+                                   HttpServletRequest request,
+                                   HttpServletResponse response,
+                                   RedirectAttributes redirectAttributes) {
+        User currentUser = userService.getCurrentUser();
+        if (currentUser == null) {
+            return "redirect:/login";
+        }
+        try {
+            userService.deleteOwnStudentAccount(currentUser.getId(), currentPassword, confirmationText);
+            new SecurityContextLogoutHandler().logout(
+                    request, response, SecurityContextHolder.getContext().getAuthentication());
+            return "redirect:/login?accountDeleted=true";
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+            return "redirect:/account?tab=danger";
+        }
+    }
+
+    @PostMapping("/account/update")
     public String updateAccount(@RequestParam String fullName,
                                 @RequestParam(required = false) String college,
                                 @RequestParam(required = false) String degree,
                                 @RequestParam(required = false) Integer graduationYear,
                                 @RequestParam(required = false) String preferredLanguage,
-                                org.springframework.web.servlet.mvc.support.RedirectAttributes redirectAttributes) {
+                                RedirectAttributes redirectAttributes) {
         User currentUser = userService.getCurrentUser();
         if (currentUser == null) {
             return "redirect:/login";
@@ -414,6 +663,24 @@ public class WebController {
         userService.updateUserProfile(currentUser.getId(), updated);
         redirectAttributes.addFlashAttribute("successMessage", "Account settings updated successfully.");
         return "redirect:/account";
+    }
+
+    private String normalizeAccountTab(String tab) {
+        if (tab == null) return "profile";
+        return switch (tab.trim().toLowerCase()) {
+            case "preferences", "security", "danger" -> tab.trim().toLowerCase();
+            default -> "profile";
+        };
+    }
+
+    private String extractFirstBindingError(BindingResult bindingResult) {
+        if (bindingResult.hasFieldErrors() && bindingResult.getFieldError() != null) {
+            return bindingResult.getFieldError().getDefaultMessage();
+        }
+        if (bindingResult.hasGlobalErrors() && bindingResult.getGlobalError() != null) {
+            return bindingResult.getGlobalError().getDefaultMessage();
+        }
+        return "Please review the highlighted fields and try again.";
     }
 
     @GetMapping("/portfolio")

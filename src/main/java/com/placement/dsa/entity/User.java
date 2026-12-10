@@ -41,6 +41,37 @@ public class User {
     @Builder.Default
     private String preferredLanguage = "Java";
 
+    @Column(length = 500)
+    private String bio;
+
+    @Column(name = "target_role", length = 100)
+    private String targetRole;
+
+    @Column(name = "github_url", length = 255)
+    private String githubUrl;
+
+    @Column(name = "linkedin_url", length = 255)
+    private String linkedinUrl;
+
+    @Column(length = 120)
+    private String designation;
+
+    @Builder.Default
+    @Column(name = "daily_problem_goal")
+    private Integer dailyProblemGoal = 2;
+
+    @Builder.Default
+    @Column(name = "default_difficulty", length = 20)
+    private String defaultDifficulty = "Medium";
+
+    @Builder.Default
+    @Column(name = "email_notifications")
+    private Boolean emailNotifications = true;
+
+    @Builder.Default
+    @Column(name = "portfolio_public")
+    private Boolean portfolioPublic = true;
+
     @Builder.Default
     private Integer streak = 1;
 

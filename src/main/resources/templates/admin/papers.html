@@ -19,6 +19,8 @@
         </button>
     </div>
 
+    <div th:replace="~{fragments/layout :: adminNav('papers')}"></div>
+
     <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show py-2 small mb-3" role="alert">
         <i class="bi bi-check-circle-fill me-1"></i> <span th:text="${successMessage}">Paper saved.</span>
         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>

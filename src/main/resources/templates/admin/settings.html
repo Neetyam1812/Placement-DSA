@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Platform Settings — Admin')}"></head>
+<body class="bg-light">
+
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="container py-4 max-w-1200">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-2 border-bottom gap-2">
+        <div>
+            <h3 class="fw-bold mb-1"><i class="bi bi-sliders text-cyan me-2"></i> Platform Settings</h3>
+            <p class="text-muted mb-0 small">Configure registration policy, announcement banner, AI fallback mode, and inspect masked runtime diagnostics.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a th:href="@{/admin/account}" class="btn btn-sm btn-outline-info">
+                <i class="bi bi-person-badge me-1"></i> Admin Account
+            </a>
+            <a th:href="@{/admin}" class="btn btn-sm btn-outline-custom">
+                <i class="bi bi-arrow-left me-1"></i> Admin Console
+            </a>
+        </div>
+    </div>
+
+    <div th:replace="~{fragments/layout :: adminNav('settings')}"></div>
+
+    <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show py-2 small mb-4" role="status">
+        <i class="bi bi-check-circle-fill me-2"></i> <span th:text="${successMessage}">Saved.</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show py-2 small mb-4" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-2"></i> <span th:text="${errorMessage}">Error.</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+
+    <div class="row g-4">
+        <!-- Platform Settings Form -->
+        <div class="col-lg-7">
+            <div class="card p-4 border shadow-sm rounded-4 bg-white h-100">
+                <h6 class="fw-bold text-white mb-3"><i class="bi bi-toggle-on me-2 text-cyan"></i> Access, Verification &amp; Announcement Controls</h6>
+                <form th:action="@{/admin/settings/save}" th:object="${settingsForm}" method="post" class="d-flex flex-column gap-3">
+                    <div class="account-stat-tile d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="fw-semibold text-white">Allow New Student Registrations</div>
+                            <div class="small text-muted">When disabled, the sign-up page rejects new self-registrations.</div>
+                        </div>
+                        <div class="form-check form-switch m-0">
+                            <input class="form-check-input" type="checkbox" role="switch" id="setRegEnabled" th:field="*{registrationEnabled}">
+                        </div>
+                    </div>
+
+                    <div class="account-stat-tile d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="fw-semibold text-white">Require Email Verification OTP</div>
+                            <div class="small text-muted">Keep enabled so new students verify their email with a 6-digit OTP before signing in.</div>
+                        </div>
+                        <div class="form-check form-switch m-0">
+                            <input class="form-check-input" type="checkbox" role="switch" id="setRequireVerify" th:field="*{requireEmailVerification}">
+                        </div>
+                    </div>
+
+                    <hr class="border-secondary my-1">
+
+                    <div class="account-stat-tile d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="fw-semibold text-white">Enable Global Announcement Banner</div>
+                            <div class="small text-muted">Displays a notice bar at the top of student &amp; admin pages.</div>
+                        </div>
+                        <div class="form-check form-switch m-0">
+                            <input class="form-check-input" type="checkbox" role="switch" id="setBannerEnabled" th:field="*{bannerEnabled}">
+                        </div>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label for="setBannerType" class="form-label">Banner Style</label>
+                            <select id="setBannerType" th:field="*{bannerType}" class="form-select">
+                                <option value="info">Info (Cyan)</option>
+                                <option value="success">Success (Green)</option>
+                                <option value="warning">Warning (Amber)</option>
+                                <option value="danger">Alert (Red)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-8">
+                            <label for="setAiMode" class="form-label">AI Provider Mode (Advisory)</label>
+                            <select id="setAiMode" th:field="*{aiDefaultMode}" class="form-select">
+                                <option value="auto">Auto (Use configured environment provider)</option>
+                                <option value="fallback">Fallback Only (Deterministic demo engine)</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label for="setBannerMessage" class="form-label">Banner Message</label>
+                            <textarea id="setBannerMessage" th:field="*{bannerMessage}" class="form-control" rows="2" maxlength="500"
+                                      placeholder="e.g. Campus mock placement test window opens Saturday 10:00 AM IST."></textarea>
+                        </div>
+                    </div>
+
+                    <div class="pt-2">
+                        <button type="submit" class="btn btn-brand-primary px-4">
+                            <i class="bi bi-save me-1"></i> Save Platform Settings
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Read-Only Masked Diagnostics & Mail Test -->
+        <div class="col-lg-5 d-flex flex-column gap-4">
+            <div class="card p-4 border shadow-sm rounded-4 bg-white">
+                <h6 class="fw-bold text-white mb-3"><i class="bi bi-cpu me-2 text-cyan"></i> Runtime Diagnostics (Read-Only, Secrets Masked)</h6>
+                <div class="d-flex flex-column gap-2 small">
+                    <div class="account-stat-tile d-flex justify-content-between gap-2">
+                        <span class="text-muted">Spring Profiles</span>
+                        <span class="badge bg-info text-dark" th:text="${diagnostics['activeProfiles']}">default</span>
+                    </div>
+                    <div class="account-stat-tile d-flex justify-content-between gap-2">
+                        <span class="text-muted">Database Engine</span>
+                        <span class="text-white fw-semibold text-end" th:text="${diagnostics['dbEngine']}">PostgreSQL</span>
+                    </div>
+                    <div class="account-stat-tile">
+                        <div class="text-muted mb-1">Database Endpoint (Masked)</div>
+                        <div class="font-monospace text-light small text-break" th:text="${diagnostics['dbHostSanitized']}">jdbc:postgresql://...</div>
+                    </div>
+                    <div class="account-stat-tile d-flex justify-content-between gap-2">
+                        <span class="text-muted">Target Schema / Auth</span>
+                        <span class="text-white">
+                            <span th:text="${diagnostics['dbSchema']}">placement_dsa</span> &bull;
+                            <span class="text-muted" th:text="${diagnostics['dbCredentials']}">Configured (masked)</span>
+                        </span>
+                    </div>
+                    <div class="account-stat-tile d-flex justify-content-between gap-2">
+                        <span class="text-muted">Active AI Provider</span>
+                        <span class="text-white fw-semibold text-end" th:text="${diagnostics['aiActiveProvider']}">Demo Engine</span>
+                    </div>
+                    <div class="account-stat-tile d-flex justify-content-between gap-2">
+                        <span class="text-muted">AI API Key Status</span>
+                        <span class="text-secondary text-end" th:text="${diagnostics['aiKeyStatus']}">Not Configured</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card p-4 border shadow-sm rounded-4 bg-white">
+                <h6 class="fw-bold text-white mb-2"><i class="bi bi-envelope-check me-2 text-cyan"></i> Outbound Email Verification</h6>
+                <div class="small text-secondary mb-3">
+                    <div>Status: <strong class="text-white" th:text="${diagnostics['mailConfigured']}">Configured</strong></div>
+                    <div>Sender: <span class="font-monospace text-light" th:text="${diagnostics['mailSenderMasked']}">go***@gmail.com</span></div>
+                    <div>App Password: <span class="text-muted" th:text="${diagnostics['mailPasswordStatus']}">Configured (masked)</span></div>
+                </div>
+                <form th:action="@{/admin/settings/test-email}" method="post">
+                    <button type="submit" class="btn btn-outline-info btn-sm w-100">
+                        <i class="bi bi-send-check me-1"></i> Send Test Email to <span th:text="${adminEmail}">admin@placementdsa.com</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

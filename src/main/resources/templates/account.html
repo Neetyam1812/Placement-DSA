@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('My Account')}"></head>
+<head th:replace="~{fragments/layout :: head('My Account & Settings')}"></head>
 <body>
 
 <nav th:replace="~{fragments/layout :: navbar}"></nav>
@@ -9,88 +9,398 @@
     <aside th:replace="~{fragments/layout :: sidebar('account')}"></aside>
 
     <main class="main-content">
-        <div class="container-fluid max-w-1000">
+        <div class="container-fluid max-w-1200">
             <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-2 border-bottom gap-2">
                 <div>
-                    <h3 class="fw-bold mb-1"><i class="bi bi-person-circle text-cyan me-2"></i> My Account</h3>
-                    <p class="text-muted mb-0 small">Manage your student account details, verified email status, and preferred coding language.</p>
+                    <h3 class="fw-bold mb-1 text-white">
+                        <i class="bi bi-person-circle text-cyan me-2"></i> My Account &amp; Settings
+                    </h3>
+                    <p class="text-secondary mb-0 small">Manage your student profile, study goals, security credentials, and account status.</p>
                 </div>
                 <a th:href="@{/progress}" class="btn btn-sm btn-outline-custom">
                     <i class="bi bi-graph-up-arrow me-1"></i> View Placement Analytics
                 </a>
             </div>
 
-            <div th:if="${successMessage}" class="alert alert-success py-2 small mb-4">
-                <i class="bi bi-check-circle-fill me-1"></i> <span th:text="${successMessage}">Updated.</span>
+            <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show py-2 small mb-4" role="status">
+                <i class="bi bi-check-circle-fill me-2"></i> <span th:text="${successMessage}">Updated successfully.</span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show py-2 small mb-4" role="alert">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i> <span th:text="${errorMessage}">Unable to complete request.</span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
             </div>
 
             <div class="row g-4">
+                <!-- Left Summary Card -->
                 <div class="col-lg-4">
                     <div class="card p-4 rounded-4 border h-100">
-                        <h6 class="text-muted small text-uppercase mb-3">Account Summary</h6>
-                        <h5 class="fw-bold text-white mb-1" th:text="${user.fullName}">Student Name</h5>
-                        <div class="text-secondary small mb-2">@<span th:text="${user.username}">username</span></div>
-                        <div class="small mb-3 text-light" th:text="${user.email}">student@example.edu</div>
-
-                        <div class="mb-3">
-                            <span th:if="${user.emailVerified}" class="badge bg-success"><i class="bi bi-patch-check-fill me-1"></i> Email Verified</span>
-                            <span th:if="${!user.emailVerified}" class="badge bg-warning text-dark">Pending Verification</span>
+                        <div class="d-flex align-items-center gap-3 mb-3">
+                            <div class="account-avatar-badge"
+                                 th:text="${user.fullName != null && !user.fullName.isBlank() ? #strings.toUpperCase(#strings.substring(user.fullName, 0, 1)) : #strings.toUpperCase(#strings.substring(user.username, 0, 1))}">
+                                S
+                            </div>
+                            <div class="min-w-0">
+                                <h5 class="fw-bold text-white mb-0 text-truncate"
+                                    th:text="${user.fullName != null && !user.fullName.isBlank() ? user.fullName : user.username}">Student Name</h5>
+                                <div class="text-muted small">@<span th:text="${user.username}">username</span></div>
+                                <div class="mt-1 d-flex flex-wrap gap-1">
+                                    <span class="badge bg-primary">Student</span>
+                                    <span th:if="${user.targetRole != null && !user.targetRole.isBlank()}"
+                                          class="badge bg-info text-dark" th:text="${user.targetRole}">SDE-1</span>
+                                </div>
+                            </div>
                         </div>
 
-                        <hr class="border-secondary">
+                        <div class="small text-secondary mb-2 text-break">
+                            <i class="bi bi-envelope me-1 text-cyan"></i> <span th:text="${user.email}">student@example.com</span>
+                        </div>
 
-                        <div class="small d-flex flex-column gap-2">
-                            <div class="d-flex justify-content-between">
-                                <span class="text-muted">Problems Solved</span>
-                                <strong th:text="${progress != null ? progress.problemsSolved : 0}">0</strong>
+                        <div class="mb-3 d-flex flex-wrap align-items-center gap-2">
+                            <span th:if="${user.emailVerified}" class="badge bg-success">
+                                <i class="bi bi-patch-check-fill me-1"></i> Email Verified
+                            </span>
+                            <th:block th:if="${!user.emailVerified}">
+                                <span class="badge bg-warning text-dark">
+                                    <i class="bi bi-hourglass-split me-1"></i> Pending Verification
+                                </span>
+                                <form th:action="@{/resend-verification-otp}" method="post" class="d-inline">
+                                    <input type="hidden" name="email" th:value="${user.email}">
+                                    <button type="submit" class="btn btn-sm btn-outline-warning py-0 px-2">Resend OTP</button>
+                                </form>
+                            </th:block>
+                        </div>
+
+                        <p th:if="${user.bio != null && !user.bio.isBlank()}"
+                           class="small text-secondary mb-3" th:text="${user.bio}">Student bio preview.</p>
+
+                        <div th:if="${(user.githubUrl != null && !user.githubUrl.isBlank()) || (user.linkedinUrl != null && !user.linkedinUrl.isBlank())}"
+                             class="d-flex flex-wrap gap-2 mb-3">
+                            <a th:if="${user.githubUrl != null && !user.githubUrl.isBlank()}"
+                               th:href="${user.githubUrl}" target="_blank" rel="noopener noreferrer"
+                               class="btn btn-sm btn-outline-light">
+                                <i class="bi bi-github me-1"></i> GitHub
+                            </a>
+                            <a th:if="${user.linkedinUrl != null && !user.linkedinUrl.isBlank()}"
+                               th:href="${user.linkedinUrl}" target="_blank" rel="noopener noreferrer"
+                               class="btn btn-sm btn-outline-info">
+                                <i class="bi bi-linkedin me-1"></i> LinkedIn
+                            </a>
+                        </div>
+
+                        <div th:if="${user.createdAt != null}" class="small text-muted mb-3">
+                            <i class="bi bi-calendar3 me-1"></i> Member since
+                            <span class="text-light fw-semibold" th:text="${#temporals.format(user.createdAt, 'MMM dd, yyyy')}">Jan 01, 2026</span>
+                        </div>
+
+                        <hr class="border-secondary my-3">
+
+                        <h6 class="text-muted small text-uppercase mb-2">Quick Stats</h6>
+                        <div class="row g-2 small">
+                            <div class="col-6">
+                                <div class="account-stat-tile">
+                                    <div class="text-muted">Streak</div>
+                                    <div class="fw-bold text-warning fs-6">
+                                        <i class="bi bi-fire me-1"></i><span th:text="${user.streak != null ? user.streak : 0}">0</span>d
+                                    </div>
+                                </div>
                             </div>
-                            <div class="d-flex justify-content-between">
-                                <span class="text-muted">Aptitude Tests</span>
-                                <strong th:text="${progress != null ? progress.aptitudeTestsCount : 0}">0</strong>
+                            <div class="col-6">
+                                <div class="account-stat-tile">
+                                    <div class="text-muted">XP</div>
+                                    <div class="fw-bold text-cyan fs-6">
+                                        <i class="bi bi-lightning-charge-fill me-1"></i><span th:text="${user.xp != null ? user.xp : 0}">0</span>
+                                    </div>
+                                </div>
                             </div>
-                            <div class="d-flex justify-content-between">
-                                <span class="text-muted">Saved Papers</span>
-                                <strong th:text="${progress != null ? progress.papersGeneratedCount : 0}">0</strong>
+                            <div class="col-4">
+                                <div class="account-stat-tile text-center">
+                                    <div class="fw-bold text-white" th:text="${progress != null ? progress.problemsSolved : 0}">0</div>
+                                    <div class="text-muted" style="font-size: 0.72rem;">Solved</div>
+                                </div>
+                            </div>
+                            <div class="col-4">
+                                <div class="account-stat-tile text-center">
+                                    <div class="fw-bold text-white" th:text="${progress != null ? progress.aptitudeTestsCount : 0}">0</div>
+                                    <div class="text-muted" style="font-size: 0.72rem;">Tests</div>
+                                </div>
+                            </div>
+                            <div class="col-4">
+                                <div class="account-stat-tile text-center">
+                                    <div class="fw-bold text-white" th:text="${progress != null ? progress.papersGeneratedCount : 0}">0</div>
+                                    <div class="text-muted" style="font-size: 0.72rem;">Papers</div>
+                                </div>
                             </div>
                         </div>
                     </div>
                 </div>
 
+                <!-- Right Column: 4-Tab Settings Panel -->
                 <div class="col-lg-8">
                     <div class="card p-4 rounded-4 border h-100">
-                        <h6 class="text-muted small text-uppercase mb-3">Profile Settings</h6>
-                        <form th:action="@{/account/update}" method="post" class="row g-3">
-                            <div class="col-md-6">
-                                <label class="form-label small fw-semibold">Full Name *</label>
-                                <input type="text" name="fullName" class="form-control" th:value="${user.fullName}" required>
+                        <ul class="nav nav-tabs mb-4" id="accountTabs" role="tablist">
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="tab-profile-btn"
+                                        th:classappend="${activeTab == 'profile' || activeTab == null} ? 'active' : ''"
+                                        data-bs-toggle="tab" data-bs-target="#tab-profile" type="button" role="tab">
+                                    <i class="bi bi-person-lines-fill me-1"></i> Profile
+                                </button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="tab-preferences-btn"
+                                        th:classappend="${activeTab == 'preferences'} ? 'active' : ''"
+                                        data-bs-toggle="tab" data-bs-target="#tab-preferences" type="button" role="tab">
+                                    <i class="bi bi-sliders me-1"></i> Preferences
+                                </button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="tab-security-btn"
+                                        th:classappend="${activeTab == 'security'} ? 'active' : ''"
+                                        data-bs-toggle="tab" data-bs-target="#tab-security" type="button" role="tab">
+                                    <i class="bi bi-shield-lock me-1"></i> Security
+                                </button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="tab-danger-btn"
+                                        th:classappend="${activeTab == 'danger'} ? 'active' : ''"
+                                        data-bs-toggle="tab" data-bs-target="#tab-danger" type="button" role="tab">
+                                    <i class="bi bi-exclamation-octagon me-1"></i> Danger Zone
+                                </button>
+                            </li>
+                        </ul>
+
+                        <div class="tab-content" id="accountTabsContent">
+                            <!-- TAB 1: PROFILE -->
+                            <div class="tab-pane fade" id="tab-profile" role="tabpanel"
+                                 th:classappend="${activeTab == 'profile' || activeTab == null} ? 'show active' : ''">
+                                <form th:action="@{/account/profile}" th:object="${profileForm}" method="post" class="row g-3">
+                                    <div class="col-md-6">
+                                        <label for="profileFullName" class="form-label">Full Name *</label>
+                                        <input type="text" id="profileFullName" th:field="*{fullName}" class="form-control"
+                                               minlength="2" maxlength="100" required>
+                                        <div class="text-danger small mt-1" th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}"></div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="profileTargetRole" class="form-label">Target Role</label>
+                                        <input type="text" id="profileTargetRole" th:field="*{targetRole}" class="form-control"
+                                               maxlength="100" placeholder="e.g. Software Development Engineer (SDE-1)">
+                                        <div class="text-danger small mt-1" th:if="${#fields.hasErrors('targetRole')}" th:errors="*{targetRole}"></div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="profileCollege" class="form-label">College / University</label>
+                                        <input type="text" id="profileCollege" th:field="*{college}" class="form-control" maxlength="150">
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label for="profileDegree" class="form-label">Degree / Branch</label>
+                                        <input type="text" id="profileDegree" th:field="*{degree}" class="form-control" maxlength="100">
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label for="profileGradYear" class="form-label">Graduation Year</label>
+                                        <input type="number" id="profileGradYear" th:field="*{graduationYear}" class="form-control" min="2000" max="2040">
+                                    </div>
+                                    <div class="col-12">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <label for="profileBio" class="form-label mb-1">Career Bio</label>
+                                            <small class="text-muted"><span id="bioCharCount">0</span> / 500</small>
+                                        </div>
+                                        <textarea id="profileBio" th:field="*{bio}" class="form-control" rows="3" maxlength="500"
+                                                  placeholder="Share a short summary of your skills and placement preparation focus..."></textarea>
+                                        <div class="text-danger small mt-1" th:if="${#fields.hasErrors('bio')}" th:errors="*{bio}"></div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="profileGithub" class="form-label">GitHub URL</label>
+                                        <input type="url" id="profileGithub" th:field="*{githubUrl}" class="form-control"
+                                               maxlength="255" placeholder="https://github.com/username">
+                                        <div class="text-danger small mt-1" th:if="${#fields.hasErrors('githubUrl')}" th:errors="*{githubUrl}"></div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="profileLinkedin" class="form-label">LinkedIn URL</label>
+                                        <input type="url" id="profileLinkedin" th:field="*{linkedinUrl}" class="form-control"
+                                               maxlength="255" placeholder="https://linkedin.com/in/username">
+                                        <div class="text-danger small mt-1" th:if="${#fields.hasErrors('linkedinUrl')}" th:errors="*{linkedinUrl}"></div>
+                                    </div>
+                                    <div class="col-12 pt-2">
+                                        <button type="submit" class="btn btn-brand-primary px-4">
+                                            <i class="bi bi-save me-1"></i> Save Profile
+                                        </button>
+                                    </div>
+                                </form>
                             </div>
-                            <div class="col-md-6">
-                                <label class="form-label small fw-semibold">Preferred Language</label>
-                                <select name="preferredLanguage" class="form-select">
-                                    <option value="Java" th:selected="${user.preferredLanguage == 'Java'}">Java</option>
-                                    <option value="Python" th:selected="${user.preferredLanguage == 'Python'}">Python</option>
-                                    <option value="C++" th:selected="${user.preferredLanguage == 'C++'}">C++</option>
-                                    <option value="C" th:selected="${user.preferredLanguage == 'C'}">C</option>
-                                </select>
+
+                            <!-- TAB 2: PREFERENCES -->
+                            <div class="tab-pane fade" id="tab-preferences" role="tabpanel"
+                                 th:classappend="${activeTab == 'preferences'} ? 'show active' : ''">
+                                <form th:action="@{/account/preferences}" th:object="${preferencesForm}" method="post" class="row g-3">
+                                    <div class="col-md-4">
+                                        <label for="prefLanguage" class="form-label">Preferred Language</label>
+                                        <select id="prefLanguage" th:field="*{preferredLanguage}" class="form-select">
+                                            <option value="Java">Java</option>
+                                            <option value="Python">Python</option>
+                                            <option value="C++">C++</option>
+                                            <option value="C">C</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label for="prefGoal" class="form-label">Daily Problem Goal</label>
+                                        <input type="number" id="prefGoal" th:field="*{dailyProblemGoal}" class="form-control" min="1" max="20" required>
+                                        <div class="form-text small">Problems target per day (1–20).</div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label for="prefDifficulty" class="form-label">Default Difficulty</label>
+                                        <select id="prefDifficulty" th:field="*{defaultDifficulty}" class="form-select">
+                                            <option value="Easy">Easy</option>
+                                            <option value="Medium">Medium</option>
+                                            <option value="Hard">Hard</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-12">
+                                        <div class="account-stat-tile d-flex justify-content-between align-items-center mb-2">
+                                            <div>
+                                                <div class="fw-semibold text-white">Email Notifications</div>
+                                                <div class="small text-muted">Receive verification alerts and daily study goal reminders.</div>
+                                            </div>
+                                            <div class="form-check form-switch m-0">
+                                                <input class="form-check-input" type="checkbox" role="switch" id="prefEmailNotif" th:field="*{emailNotifications}">
+                                            </div>
+                                        </div>
+                                        <div class="account-stat-tile d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <div class="fw-semibold text-white">Public Portfolio Readiness</div>
+                                                <div class="small text-muted">Allow faculty &amp; placement coordinators to review your progress readiness metrics.</div>
+                                            </div>
+                                            <div class="form-check form-switch m-0">
+                                                <input class="form-check-input" type="checkbox" role="switch" id="prefPortfolioPublic" th:field="*{portfolioPublic}">
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-12 pt-2">
+                                        <button type="submit" class="btn btn-brand-primary px-4">
+                                            <i class="bi bi-check2-circle me-1"></i> Save Preferences
+                                        </button>
+                                    </div>
+                                </form>
                             </div>
-                            <div class="col-md-6">
-                                <label class="form-label small fw-semibold">College / University</label>
-                                <input type="text" name="college" class="form-control" th:value="${user.college}">
+
+                            <!-- TAB 3: SECURITY -->
+                            <div class="tab-pane fade" id="tab-security" role="tabpanel"
+                                 th:classappend="${activeTab == 'security'} ? 'show active' : ''">
+                                <!-- Change Password -->
+                                <h6 class="fw-bold text-white mb-3"><i class="bi bi-key me-2 text-cyan"></i> Change Password</h6>
+                                <form th:action="@{/account/password}" th:object="${passwordForm}" method="post" class="row g-3 mb-4 pb-4 border-bottom" id="studentPasswordForm">
+                                    <div class="col-12">
+                                        <label for="secCurrentPwd" class="form-label">Current Password *</label>
+                                        <div class="input-group">
+                                            <input type="password" id="secCurrentPwd" th:field="*{currentPassword}" class="form-control" required autocomplete="current-password">
+                                            <button type="button" class="btn btn-outline-secondary btn-toggle-pwd" data-target="secCurrentPwd" aria-label="Toggle visibility">
+                                                <i class="bi bi-eye"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="secNewPwd" class="form-label">New Password * (min 6 chars)</label>
+                                        <div class="input-group">
+                                            <input type="password" id="secNewPwd" th:field="*{newPassword}" class="form-control" minlength="6" required autocomplete="new-password">
+                                            <button type="button" class="btn btn-outline-secondary btn-toggle-pwd" data-target="secNewPwd" aria-label="Toggle visibility">
+                                                <i class="bi bi-eye"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="secConfirmPwd" class="form-label">Confirm New Password *</label>
+                                        <div class="input-group">
+                                            <input type="password" id="secConfirmPwd" th:field="*{confirmPassword}" class="form-control" minlength="6" required autocomplete="new-password">
+                                            <button type="button" class="btn btn-outline-secondary btn-toggle-pwd" data-target="secConfirmPwd" aria-label="Toggle visibility">
+                                                <i class="bi bi-eye"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div class="col-12">
+                                        <button type="submit" class="btn btn-brand-primary btn-sm px-4">
+                                            <i class="bi bi-shield-lock me-1"></i> Update Password
+                                        </button>
+                                    </div>
+                                </form>
+
+                                <!-- Change Email Address -->
+                                <h6 class="fw-bold text-white mb-2"><i class="bi bi-envelope-at me-2 text-cyan"></i> Update Email Address</h6>
+                                <p class="text-secondary small mb-3">
+                                    Current email: <strong class="text-white" th:text="${user.email}">student@example.com</strong>.
+                                    Changing your email requires verifying a 6-digit OTP sent to the new address.
+                                </p>
+                                <div th:if="${!mailConfigured}" class="alert alert-warning py-2 small mb-3">
+                                    <i class="bi bi-info-circle me-1"></i> Note: Outbound SMTP is currently unconfigured in this environment; email OTP delivery may fail unless Gmail SMTP is configured.
+                                </div>
+
+                                <div th:if="${pendingNewEmail != null}" class="account-stat-tile border-info mb-3 p-3">
+                                    <div class="fw-semibold text-cyan small mb-2">
+                                        <i class="bi bi-patch-exclamation me-1"></i> Verification pending for <strong th:text="${pendingNewEmail}">new@example.com</strong>
+                                    </div>
+                                    <form th:action="@{/account/email/verify}" method="post" class="row g-2 align-items-center mb-2">
+                                        <input type="hidden" name="newEmail" th:value="${pendingNewEmail}">
+                                        <div class="col-sm-6">
+                                            <input type="text" name="otp" class="form-control form-control-sm" placeholder="Enter 6-digit OTP" maxlength="6" autocomplete="one-time-code" required>
+                                        </div>
+                                        <div class="col-sm-6 d-flex gap-2">
+                                            <button type="submit" class="btn btn-sm btn-outline-info">Verify &amp; Switch Email</button>
+                                        </div>
+                                    </form>
+                                    <form th:action="@{/account/email/cancel}" method="post" class="m-0">
+                                        <button type="submit" class="btn btn-link btn-sm p-0 text-muted">Cancel pending change</button>
+                                    </form>
+                                </div>
+
+                                <form th:action="@{/account/email/request}" th:object="${emailForm}" method="post" class="row g-3 mb-4 pb-4 border-bottom">
+                                    <div class="col-md-6">
+                                        <label for="secNewEmail" class="form-label">New Email Address *</label>
+                                        <input type="email" id="secNewEmail" th:field="*{newEmail}" class="form-control" placeholder="new.email@example.com" required>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="secEmailPwd" class="form-label">Current Password *</label>
+                                        <input type="password" id="secEmailPwd" th:field="*{currentPassword}" class="form-control" required autocomplete="current-password">
+                                    </div>
+                                    <div class="col-12">
+                                        <button type="submit" class="btn btn-outline-info btn-sm px-3">
+                                            <i class="bi bi-send me-1"></i> Send Verification OTP
+                                        </button>
+                                    </div>
+                                </form>
+
+                                <!-- Recent Activity -->
+                                <h6 class="fw-bold text-white mb-3"><i class="bi bi-clock-history me-2 text-cyan"></i> Recent Security &amp; Account Activity</h6>
+                                <div th:if="${recentActivities == null || recentActivities.empty}" class="small text-muted">
+                                    No recent account activity recorded yet.
+                                </div>
+                                <div th:if="${recentActivities != null && !recentActivities.empty}" class="d-flex flex-column gap-2">
+                                    <div th:each="act : ${recentActivities}" class="account-stat-tile d-flex justify-content-between align-items-start gap-2">
+                                        <div>
+                                            <div class="fw-semibold text-white small">
+                                                <i class="bi me-1 text-cyan" th:classappend="${act.icon != null ? act.icon : 'bi-activity'}"></i>
+                                                <span th:text="${act.title}">Activity</span>
+                                            </div>
+                                            <div class="text-muted" style="font-size: 0.78rem;" th:text="${act.description}">Description</div>
+                                        </div>
+                                        <div class="text-end flex-shrink-0">
+                                            <span class="badge bg-secondary" th:text="${act.status}">UPDATED</span>
+                                            <div class="text-muted mt-1" style="font-size: 0.72rem;" th:text="${act.relativeTime != null ? act.relativeTime : act.formattedTime}">Just now</div>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
-                            <div class="col-md-3">
-                                <label class="form-label small fw-semibold">Degree / Branch</label>
-                                <input type="text" name="degree" class="form-control" th:value="${user.degree}">
-                            </div>
-                            <div class="col-md-3">
-                                <label class="form-label small fw-semibold">Graduation Year</label>
-                                <input type="number" name="graduationYear" class="form-control" th:value="${user.graduationYear}" min="2020" max="2035">
-                            </div>
-                            <div class="col-12 pt-2">
-                                <button type="submit" class="btn btn-brand-primary px-4">
-                                    <i class="bi bi-save me-1"></i> Save Changes
+
+                            <!-- TAB 4: DANGER ZONE -->
+                            <div class="tab-pane fade" id="tab-danger" role="tabpanel"
+                                 th:classappend="${activeTab == 'danger'} ? 'show active' : ''">
+                                <div class="alert alert-danger mb-3">
+                                    <h6 class="fw-bold mb-1"><i class="bi bi-exclamation-octagon-fill me-2"></i> Permanently Delete Account</h6>
+                                    <p class="small mb-0">
+                                        Deleting your account permanently erases your student profile, code submissions, aptitude test history, mock interviews, and activity logs. Shared published academic papers remain attributed anonymously. This action cannot be undone.
+                                    </p>
+                                </div>
+                                <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#deleteOwnAccountModal">
+                                    <i class="bi bi-trash-fill me-1"></i> Delete My Account
                                 </button>
                             </div>
-                        </form>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -98,7 +408,82 @@
     </main>
 </div>
 
+<!-- Self-Delete Confirmation Modal -->
+<div class="modal fade" id="deleteOwnAccountModal" tabindex="-1" aria-labelledby="deleteOwnAccountLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 shadow-lg">
+            <form th:action="@{/account/delete}" method="post">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold text-danger" id="deleteOwnAccountLabel">
+                        <i class="bi bi-exclamation-triangle-fill me-2"></i> Confirm Permanent Account Deletion
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="small text-secondary mb-3">
+                        Enter your current password and type <strong class="text-white">DELETE</strong> below to confirm.
+                    </p>
+                    <div class="mb-3">
+                        <label for="deleteConfirmPwd" class="form-label">Current Password *</label>
+                        <input type="password" id="deleteConfirmPwd" name="currentPassword" class="form-control" required autocomplete="current-password">
+                    </div>
+                    <div class="mb-2">
+                        <label for="deleteConfirmWord" class="form-label">Type DELETE to confirm *</label>
+                        <input type="text" id="deleteConfirmWord" name="confirmationText" class="form-control" placeholder="DELETE" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger btn-sm fw-semibold">
+                        <i class="bi bi-trash-fill me-1"></i> Permanently Delete Account
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 <div th:replace="~{fragments/layout :: scripts}"></div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const bioInput = document.getElementById('profileBio');
+    const bioCount = document.getElementById('bioCharCount');
+    if (bioInput && bioCount) {
+        const updateCount = () => { bioCount.textContent = bioInput.value.length; };
+        bioInput.addEventListener('input', updateCount);
+        updateCount();
+    }
+
+    document.querySelectorAll('.btn-toggle-pwd').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            const target = document.getElementById(this.getAttribute('data-target'));
+            if (!target) return;
+            const isHidden = target.type === 'password';
+            target.type = isHidden ? 'text' : 'password';
+            const icon = this.querySelector('i');
+            if (icon) {
+                icon.className = isHidden ? 'bi bi-eye-slash' : 'bi bi-eye';
+            }
+        });
+    });
+
+    const pwdForm = document.getElementById('studentPasswordForm');
+    if (pwdForm) {
+        pwdForm.addEventListener('submit', function (e) {
+            const newPwd = document.getElementById('secNewPwd');
+            const confirmPwd = document.getElementById('secConfirmPwd');
+            if (newPwd && confirmPwd && newPwd.value !== confirmPwd.value) {
+                e.preventDefault();
+                confirmPwd.setCustomValidity('Passwords do not match.');
+                confirmPwd.reportValidity();
+            } else if (confirmPwd) {
+                confirmPwd.setCustomValidity('');
+            }
+        });
+    }
+});
+</script>
 </body>
 </html>
