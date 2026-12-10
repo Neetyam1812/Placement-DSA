@@ -5,9 +5,14 @@ import com.placement.dsa.dto.PlatformSettingsDto;
 import com.placement.dsa.entity.SystemSetting;
 import com.placement.dsa.repository.SystemSettingRepository;
 import com.placement.dsa.service.SystemSettingService;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 @Service
@@ -16,25 +21,37 @@ public class SystemSettingServiceImpl implements SystemSettingService {
     private static final Set<String> ALLOWED_BANNER_TYPES = Set.of("info", "warning", "success", "danger");
 
     private final SystemSettingRepository settingRepository;
+    @Value("${app.cache.ttl-ms:45000}")
+    private long cacheTtlMs = 45_000L;
+    private final TtlCache<Map<String, String>> settingsCache = new TtlCache<>(() -> cacheTtlMs);
 
     public SystemSettingServiceImpl(SystemSettingRepository settingRepository) {
         this.settingRepository = settingRepository;
     }
 
+    private Map<String, String> loadSettingsMap() {
+        return settingsCache.getOrLoad(() -> {
+            List<SystemSetting> all = settingRepository.findAll();
+            Map<String, String> map = new HashMap<>(Math.max(16, all.size() * 2));
+            for (SystemSetting s : all) {
+                if (s.getSettingKey() != null && s.getSettingValue() != null) {
+                    map.put(s.getSettingKey().trim(), s.getSettingValue());
+                }
+            }
+            return Collections.unmodifiableMap(map);
+        });
+    }
+
     @Override
-    @Transactional(readOnly = true)
     public String getSetting(String key, String defaultValue) {
         if (key == null || key.isBlank()) {
             return defaultValue;
         }
-        return settingRepository.findBySettingKey(key.trim())
-                .map(SystemSetting::getSettingValue)
-                .filter(v -> v != null)
-                .orElse(defaultValue);
+        String val = loadSettingsMap().get(key.trim());
+        return val != null ? val : defaultValue;
     }
 
     @Override
-    @Transactional(readOnly = true)
     public boolean getBooleanSetting(String key, boolean defaultValue) {
         String raw = getSetting(key, Boolean.toString(defaultValue));
         if (raw == null || raw.isBlank()) {
@@ -55,30 +72,29 @@ public class SystemSettingServiceImpl implements SystemSettingService {
         setting.setSettingValue(value != null ? value : "");
         setting.setUpdatedBy(updatedBy != null && !updatedBy.isBlank() ? updatedBy.trim() : "admin");
         settingRepository.save(setting);
+        settingsCache.invalidate();
     }
 
     @Override
-    @Transactional(readOnly = true)
     public boolean isRegistrationEnabled() {
         return getBooleanSetting(KEY_REGISTRATION_ENABLED, true);
     }
 
     @Override
-    @Transactional(readOnly = true)
     public boolean isEmailVerificationRequired() {
         return getBooleanSetting(KEY_REQUIRE_EMAIL_VERIFICATION, true);
     }
 
     @Override
-    @Transactional(readOnly = true)
     public PlatformSettingsDto getPlatformSettings() {
+        Map<String, String> settings = loadSettingsMap();
         return PlatformSettingsDto.builder()
-                .registrationEnabled(isRegistrationEnabled())
-                .requireEmailVerification(isEmailVerificationRequired())
-                .bannerEnabled(getBooleanSetting(KEY_BANNER_ENABLED, false))
-                .bannerMessage(getSetting(KEY_BANNER_MESSAGE, ""))
-                .bannerType(sanitizeBannerType(getSetting(KEY_BANNER_TYPE, "info")))
-                .aiDefaultMode(sanitizeAiMode(getSetting(KEY_AI_DEFAULT_MODE, "auto")))
+                .registrationEnabled(parseBool(settings.get(KEY_REGISTRATION_ENABLED), true))
+                .requireEmailVerification(parseBool(settings.get(KEY_REQUIRE_EMAIL_VERIFICATION), true))
+                .bannerEnabled(parseBool(settings.get(KEY_BANNER_ENABLED), false))
+                .bannerMessage(settings.getOrDefault(KEY_BANNER_MESSAGE, ""))
+                .bannerType(sanitizeBannerType(settings.getOrDefault(KEY_BANNER_TYPE, "info")))
+                .aiDefaultMode(sanitizeAiMode(settings.getOrDefault(KEY_AI_DEFAULT_MODE, "auto")))
                 .build();
     }
 
@@ -103,13 +119,20 @@ public class SystemSettingServiceImpl implements SystemSettingService {
     }
 
     @Override
-    @Transactional(readOnly = true)
     public GlobalBannerDto getGlobalBanner() {
-        boolean enabled = getBooleanSetting(KEY_BANNER_ENABLED, false);
-        String message = getSetting(KEY_BANNER_MESSAGE, "");
-        String type = sanitizeBannerType(getSetting(KEY_BANNER_TYPE, "info"));
+        Map<String, String> settings = loadSettingsMap();
+        boolean enabled = parseBool(settings.get(KEY_BANNER_ENABLED), false);
+        String message = settings.getOrDefault(KEY_BANNER_MESSAGE, "");
+        String type = sanitizeBannerType(settings.getOrDefault(KEY_BANNER_TYPE, "info"));
         boolean visible = enabled && message != null && !message.isBlank();
         return new GlobalBannerDto(visible, message != null ? message.trim() : "", type);
+    }
+
+    private boolean parseBool(String raw, boolean defaultValue) {
+        if (raw == null || raw.isBlank()) {
+            return defaultValue;
+        }
+        return "true".equalsIgnoreCase(raw.trim());
     }
 
     private String sanitizeBannerType(String raw) {

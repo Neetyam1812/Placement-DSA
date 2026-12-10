@@ -33,6 +33,9 @@ public interface SubmissionRepository extends JpaRepository<Submission, Long> {
     @Query("SELECT DISTINCT s.problem.id FROM Submission s WHERE s.user.id = :userId")
     List<Long> findAttemptedProblemIdsByUserId(@Param("userId") Long userId);
 
+    @Query("SELECT DISTINCT s.problem.id, UPPER(s.status) FROM Submission s WHERE s.user.id = :userId AND s.problem IS NOT NULL")
+    List<Object[]> findSubmissionProblemStatusesByUserId(@Param("userId") Long userId);
+
     @EntityGraph(attributePaths = {"problem"})
     List<Submission> findTop10ByUserIdOrderBySubmittedAtDesc(Long userId);
 

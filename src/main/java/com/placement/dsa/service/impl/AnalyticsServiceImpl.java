@@ -4,12 +4,19 @@ import com.placement.dsa.dto.ProgressSummaryDto;
 import com.placement.dsa.entity.*;
 import com.placement.dsa.repository.*;
 import com.placement.dsa.service.AnalyticsService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 public class AnalyticsServiceImpl implements AnalyticsService {
@@ -20,6 +27,14 @@ public class AnalyticsServiceImpl implements AnalyticsService {
     private final AcademicPaperRepository paperRepository;
     private final MockInterviewRepository mockInterviewRepository;
     private final UserRepository userRepository;
+
+    @Value("${app.cache.ttl-ms:45000}")
+    private long cacheTtlMs = 45_000L;
+
+    private final ConcurrentHashMap<Long, TtlCache<ProgressSummaryDto>> progressCache = new ConcurrentHashMap<>();
+
+    @Autowired(required = false)
+    private PlatformTransactionManager transactionManager;
 
     public AnalyticsServiceImpl(StudentProgressRepository progressRepository,
                                 SubmissionRepository submissionRepository,
@@ -33,6 +48,16 @@ public class AnalyticsServiceImpl implements AnalyticsService {
         this.paperRepository = paperRepository;
         this.mockInterviewRepository = mockInterviewRepository;
         this.userRepository = userRepository;
+    }
+
+    @EventListener
+    public void onUserProgressInvalidated(UserProgressInvalidatedEvent event) {
+        if (event != null && event.userId() != null) {
+            TtlCache<ProgressSummaryDto> cache = progressCache.get(event.userId());
+            if (cache != null) {
+                cache.invalidate();
+            }
+        }
     }
 
     @Override
@@ -58,8 +83,23 @@ public class AnalyticsServiceImpl implements AnalyticsService {
     }
 
     @Override
-    @Transactional(readOnly = true)
     public ProgressSummaryDto getStudentProgressSummary(Long userId) {
+        if (userId == null) {
+            return computeStudentProgressSummary(null);
+        }
+        return progressCache
+                .computeIfAbsent(userId, id -> new TtlCache<>(() -> Math.min(cacheTtlMs, 60_000L)))
+                .getOrLoad(() -> {
+                    if (transactionManager != null && !TransactionSynchronizationManager.isActualTransactionActive()) {
+                        TransactionTemplate readTx = new TransactionTemplate(transactionManager);
+                        readTx.setReadOnly(true);
+                        return readTx.execute(status -> computeStudentProgressSummary(userId));
+                    }
+                    return computeStudentProgressSummary(userId);
+                });
+    }
+
+    private ProgressSummaryDto computeStudentProgressSummary(Long userId) {
         List<Submission> userSubs = submissionRepository.findByUserIdOrderBySubmittedAtDesc(userId);
         List<AptitudeResult> allAptitude = aptitudeResultRepository.findByUserIdOrderByCompletedAtDesc(userId);
         List<MockInterview> allInterviews = mockInterviewRepository.findByUserIdOrderByDateDesc(userId);

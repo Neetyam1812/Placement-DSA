@@ -25,12 +25,8 @@ public class CustomUserDetailsService implements UserDetailsService {
     @Override
     public UserDetails loadUserByUsername(String usernameOrEmail) throws UsernameNotFoundException {
         String identifier = usernameOrEmail != null ? usernameOrEmail.trim() : "";
-        String normalizedEmail = identifier.toLowerCase();
 
-        User user = userRepository.findByUsername(identifier)
-                .or(() -> userRepository.findByUsernameIgnoreCase(identifier))
-                .or(() -> userRepository.findByEmail(normalizedEmail))
-                .or(() -> userRepository.findByEmailIgnoreCase(normalizedEmail))
+        User user = findByIdentifierSingleQuery(identifier)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found with username or email: " + identifier));
 
         if (!user.isEmailVerified()) {
@@ -54,5 +50,29 @@ public class CustomUserDetailsService implements UserDetailsService {
                 true,
                 authorities
         );
+    }
+
+    private java.util.Optional<User> findByIdentifierSingleQuery(String identifier) {
+        if (identifier == null || identifier.isBlank()) {
+            return java.util.Optional.empty();
+        }
+        java.util.List<User> candidates = userRepository.findByUsernameOrEmailWithRoles(identifier);
+        if (candidates.isEmpty()) {
+            return java.util.Optional.empty();
+        }
+        if (candidates.size() == 1) {
+            return java.util.Optional.of(candidates.get(0));
+        }
+        for (User u : candidates) {
+            if (identifier.equals(u.getUsername())) {
+                return java.util.Optional.of(u);
+            }
+        }
+        for (User u : candidates) {
+            if (identifier.equalsIgnoreCase(u.getUsername())) {
+                return java.util.Optional.of(u);
+            }
+        }
+        return java.util.Optional.of(candidates.get(0));
     }
 }

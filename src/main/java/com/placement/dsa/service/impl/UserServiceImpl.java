@@ -529,8 +529,9 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<User> searchAndFilterUsers(String search, String verificationStatus, String accountStatus) {
-        List<User> users = userRepository.findAll();
+        List<User> users = userRepository.findAllWithRolesOrderByIdDesc();
 
         return users.stream()
                 .filter(u -> {
@@ -565,11 +566,11 @@ public class UserServiceImpl implements UserService {
                     }
                     return true;
                 })
-                .sorted((a, b) -> Long.compare(b.getId() != null ? b.getId() : 0, a.getId() != null ? a.getId() : 0))
                 .collect(Collectors.toList());
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Optional<User> findByUsername(String username) {
         if (username == null) return Optional.empty();
         String trimmed = username.trim();
@@ -578,6 +579,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Optional<User> findByEmail(String email) {
         String normalized = email != null ? email.trim().toLowerCase() : "";
         return userRepository.findByEmail(normalized)
@@ -585,23 +587,50 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public User getCurrentUser() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null || !auth.isAuthenticated() || "anonymousUser".equals(auth.getPrincipal())) {
             return userRepository.findByUsername("student").orElseGet(() -> userRepository.findAll().stream().findFirst().orElse(null));
         }
-        String name = auth.getName();
-        return userRepository.findByUsername(name)
-                .or(() -> userRepository.findByUsernameIgnoreCase(name))
-                .or(() -> userRepository.findByEmail(name.toLowerCase()))
-                .orElse(null);
+        String name = auth.getName() != null ? auth.getName().trim() : "";
+        if (name.isEmpty()) {
+            return null;
+        }
+        List<User> matches = userRepository.findByUsernameOrEmailWithRoles(name);
+        if (matches.isEmpty()) {
+            return null;
+        }
+        if (matches.size() == 1) {
+            return matches.get(0);
+        }
+        for (User candidate : matches) {
+            if (name.equals(candidate.getUsername())) {
+                return candidate;
+            }
+        }
+        for (User candidate : matches) {
+            if (name.equalsIgnoreCase(candidate.getUsername())) {
+                return candidate;
+            }
+        }
+        return matches.get(0);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<User> getAllUsers() {
-        return userRepository.findAll().stream()
-                .sorted((a, b) -> Long.compare(b.getId() != null ? b.getId() : 0, a.getId() != null ? a.getId() : 0))
-                .collect(Collectors.toList());
+        return userRepository.findAllWithRolesOrderByIdDesc();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<User> getRecentUsers(int limit) {
+        int safeLimit = Math.max(1, limit);
+        if (safeLimit <= 5) {
+            return userRepository.findTop5ByOrderByIdDesc();
+        }
+        return getAllUsers().stream().limit(safeLimit).toList();
     }
 
     @Override
@@ -800,9 +829,7 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional(readOnly = true)
     public long countActiveAdmins() {
-        return userRepository.findAll().stream()
-                .filter(u -> u.isEnabled() && isAdminUser(u))
-                .count();
+        return userRepository.countActiveAdmins();
     }
 
     private boolean isAdminUser(User user) {

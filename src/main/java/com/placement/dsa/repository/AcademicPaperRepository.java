@@ -1,6 +1,7 @@
 package com.placement.dsa.repository;
 
 import com.placement.dsa.entity.AcademicPaper;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -10,9 +11,13 @@ import java.util.List;
 
 @Repository
 public interface AcademicPaperRepository extends JpaRepository<AcademicPaper, Long> {
+    @EntityGraph(attributePaths = {"createdBy"})
     List<AcademicPaper> findByCreatedByIdOrderByCreatedAtDesc(Long userId);
+
+    @EntityGraph(attributePaths = {"createdBy"})
     List<AcademicPaper> findAllByOrderByCreatedAtDesc();
 
+    @EntityGraph(attributePaths = {"createdBy"})
     @Query("SELECT p FROM AcademicPaper p LEFT JOIN p.createdBy cb " +
            "WHERE (cb IS NOT NULL AND cb.id = :userId) " +
            "OR (p.publishedByAdmin = true AND (p.published IS NULL OR p.published = true) " +
@@ -21,6 +26,7 @@ public interface AcademicPaperRepository extends JpaRepository<AcademicPaper, Lo
            "ORDER BY p.createdAt DESC")
     List<AcademicPaper> findVisiblePapersForUser(@Param("userId") Long userId, @Param("email") String email);
 
+    @EntityGraph(attributePaths = {"createdBy"})
     @Query("SELECT p FROM AcademicPaper p WHERE p.publishedByAdmin = true AND (p.published IS NULL OR p.published = true) " +
            "AND (p.assignedToEmail IS NULL OR TRIM(p.assignedToEmail) = '') ORDER BY p.createdAt DESC")
     List<AcademicPaper> findAllPublicAdminPapers();

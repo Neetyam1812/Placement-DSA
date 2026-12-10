@@ -39,6 +39,8 @@ public class AdminController {
     private final AIService aiService;
     private final DataSource dataSource;
     private final Environment environment;
+    private volatile String cachedDbEngine;
+    private volatile String cachedDbHostSanitized;
 
     public AdminController(AdminService adminService,
                            UserService userService,
@@ -69,8 +71,8 @@ public class AdminController {
     @GetMapping({"", "/dashboard"})
     public String adminDashboard(Model model) {
         model.addAttribute("stats", adminService.getPlatformStatistics());
-        model.addAttribute("recentUsers", userService.getAllUsers().stream().limit(5).toList());
-        model.addAttribute("recentProblems", problemService.getAllProblems().stream().limit(5).toList());
+        model.addAttribute("recentUsers", userService.getRecentUsers(5));
+        model.addAttribute("recentProblems", problemService.getRecentProblems(5));
         return "admin/dashboard";
     }
 
@@ -191,7 +193,7 @@ public class AdminController {
     @GetMapping("/aptitude")
     public String manageAptitude(Model model) {
         model.addAttribute("tests", aptitudeService.getAllTests());
-        model.addAttribute("questionsCount", aptitudeService.getAllQuestions().size());
+        model.addAttribute("questionsCount", aptitudeService.countAllQuestions());
         return "admin/aptitude";
     }
 
@@ -414,12 +416,16 @@ public class AdminController {
     }
 
     private User resolveAdminUser(Principal principal) {
+        User user = userService.getCurrentUser();
+        if (user != null) {
+            return user;
+        }
         if (principal != null && principal.getName() != null) {
             return userService.findByUsername(principal.getName())
                     .or(() -> userService.findByEmail(principal.getName()))
-                    .orElseGet(userService::getCurrentUser);
+                    .orElse(null);
         }
-        return userService.getCurrentUser();
+        return null;
     }
 
     private Map<String, String> buildMaskedDiagnostics() {
@@ -427,13 +433,24 @@ public class AdminController {
         String[] profiles = environment.getActiveProfiles();
         diag.put("activeProfiles", profiles.length > 0 ? String.join(", ", profiles) : "default");
 
-        try (Connection conn = dataSource.getConnection()) {
-            DatabaseMetaData meta = conn.getMetaData();
-            diag.put("dbEngine", meta.getDatabaseProductName() + " " + meta.getDatabaseProductVersion());
-            diag.put("dbHostSanitized", sanitizeJdbcUrl(meta.getURL()));
-        } catch (Exception e) {
-            diag.put("dbEngine", "Connection Check Unavailable");
-            diag.put("dbHostSanitized", "Error inspecting datasource metadata");
+        String engine = this.cachedDbEngine;
+        String host = this.cachedDbHostSanitized;
+        if (engine != null && host != null) {
+            diag.put("dbEngine", engine);
+            diag.put("dbHostSanitized", host);
+        } else {
+            try (Connection conn = dataSource.getConnection()) {
+                DatabaseMetaData meta = conn.getMetaData();
+                engine = meta.getDatabaseProductName() + " " + meta.getDatabaseProductVersion();
+                host = sanitizeJdbcUrl(meta.getURL());
+                this.cachedDbEngine = engine;
+                this.cachedDbHostSanitized = host;
+                diag.put("dbEngine", engine);
+                diag.put("dbHostSanitized", host);
+            } catch (Exception e) {
+                diag.put("dbEngine", "Connection Check Unavailable");
+                diag.put("dbHostSanitized", "Error inspecting datasource metadata");
+            }
         }
 
         String schema = environment.getProperty("app.db.schema",

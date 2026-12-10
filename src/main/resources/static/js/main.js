@@ -14,6 +14,88 @@ document.addEventListener('DOMContentLoaded', () => {
         Chart.defaults.font.family = "'Inter', sans-serif";
     }
 
+    // 2b. Fast Route Prefetch on Hover/Focus (strictly read-only navigation routes)
+    const PREFETCH_SAFE_PATHS = new Set([
+        '/', '/dashboard', '/daily-challenge', '/problems', '/companies',
+        '/aptitude', '/aptitude/history', '/mock-interview', '/ai-assistant',
+        '/paper-generator', '/my-papers', '/saved-papers', '/progress', '/account',
+        '/admin', '/admin/dashboard', '/admin/users', '/admin/problems',
+        '/admin/companies', '/admin/aptitude', '/admin/papers', '/admin/settings', '/admin/account',
+        '/faq', '/help', '/privacy-policy', '/terms'
+    ]);
+    const prefetchedUrls = new Set();
+    let prefetchTimer = null;
+
+    function triggerPrefetch(anchor) {
+        if (!anchor || !anchor.href) return;
+        try {
+            const url = new URL(anchor.href, window.location.origin);
+            if (url.origin !== window.location.origin) return;
+            if (!PREFETCH_SAFE_PATHS.has(url.pathname)) return;
+            if (url.pathname === window.location.pathname && url.search === window.location.search) return;
+            const targetUrl = url.pathname + url.search;
+            if (prefetchedUrls.has(targetUrl)) return;
+
+            prefetchedUrls.add(targetUrl);
+            const link = document.createElement('link');
+            link.rel = 'prefetch';
+            link.as = 'document';
+            link.href = targetUrl;
+            document.head.appendChild(link);
+        } catch (ignored) {}
+    }
+
+    document.addEventListener('pointerenter', (e) => {
+        const target = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+        if (!target) return;
+        clearTimeout(prefetchTimer);
+        prefetchTimer = setTimeout(() => triggerPrefetch(target), 60);
+    }, true);
+
+    document.addEventListener('focusin', (e) => {
+        const target = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+        if (target) triggerPrefetch(target);
+    });
+
+    // 2c. Instant Visual Progress Bar on Same-Origin Page Navigation
+    const navBar = document.createElement('div');
+    navBar.className = 'page-nav-progress';
+    navBar.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(navBar);
+
+    let navResetTimer = null;
+    function showNavProgress() {
+        clearTimeout(navResetTimer);
+        navBar.classList.add('active');
+        navBar.style.width = '35%';
+        requestAnimationFrame(() => {
+            navBar.style.width = '78%';
+        });
+        navResetTimer = setTimeout(hideNavProgress, 8000);
+    }
+
+    function hideNavProgress() {
+        clearTimeout(navResetTimer);
+        navBar.classList.remove('active');
+        navBar.style.width = '0';
+    }
+
+    window.addEventListener('pageshow', hideNavProgress);
+
+    document.addEventListener('click', (e) => {
+        if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+        const anchor = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+        if (!anchor || anchor.hasAttribute('download') || anchor.getAttribute('target') === '_blank') return;
+        const hrefAttr = anchor.getAttribute('href') || '';
+        if (hrefAttr.startsWith('#') || hrefAttr.startsWith('javascript:') || hrefAttr.startsWith('mailto:')) return;
+        try {
+            const url = new URL(anchor.href, window.location.origin);
+            if (url.origin === window.location.origin) {
+                showNavProgress();
+            }
+        } catch (ignored) {}
+    });
+
     // 3. Toast notification utility
     window.showToast = function(title, message, type = 'info') {
         let toastContainer = document.getElementById('toast-container');

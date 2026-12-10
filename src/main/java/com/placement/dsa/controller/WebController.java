@@ -146,17 +146,9 @@ public class WebController {
         model.addAttribute("selectedDifficulty", difficulty);
         model.addAttribute("selectedTopic", topic);
         if (currentUser != null) {
-            List<Submission> userSubs = submissionService.getUserSubmissions(currentUser.getId());
-            java.util.Set<Long> solvedIds = userSubs.stream()
-                    .filter(s -> s.getProblem() != null && "ACCEPTED".equalsIgnoreCase(s.getStatus()))
-                    .map(s -> s.getProblem().getId())
-                    .collect(java.util.stream.Collectors.toSet());
-            java.util.Set<Long> attemptedIds = userSubs.stream()
-                    .filter(s -> s.getProblem() != null)
-                    .map(s -> s.getProblem().getId())
-                    .collect(java.util.stream.Collectors.toSet());
-            model.addAttribute("solvedProblemIds", solvedIds);
-            model.addAttribute("attemptedProblemIds", attemptedIds);
+            java.util.Map<String, java.util.Set<Long>> statusSets = submissionService.getUserProblemStatusSets(currentUser.getId());
+            model.addAttribute("solvedProblemIds", statusSets.getOrDefault("solved", java.util.Set.of()));
+            model.addAttribute("attemptedProblemIds", statusSets.getOrDefault("attempted", java.util.Set.of()));
         }
         return "problems";
     }
@@ -256,7 +248,7 @@ public class WebController {
     public String aptitudeHub(Model model) {
         User user = userService.getCurrentUser();
         model.addAttribute("tests", aptitudeService.getAllTests());
-        model.addAttribute("questionsCount", aptitudeService.getAllQuestions().size());
+        model.addAttribute("questionsCount", aptitudeService.countAllQuestions());
         if (user != null) {
             model.addAttribute("userHistory", aptitudeService.getUserResults(user.getId()));
         }

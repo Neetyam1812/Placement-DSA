@@ -59,7 +59,7 @@
     </main>
 </div>
 
-<footer th:replace="~{fragments/layout :: footer}"></footer>
+<footer sec:authorize="!isAuthenticated()" th:replace="~{fragments/layout :: footer}"></footer>
 <div th:replace="~{fragments/layout :: scripts}"></div>
 </body>
 </html>

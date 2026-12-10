@@ -15,6 +15,10 @@ public interface AiChatMessageRepository extends JpaRepository<AiChatMessage, Lo
     List<AiChatMessage> findByConversationIdOrderByCreatedAtAscIdAsc(Long conversationId);
     Optional<AiChatMessage> findByIdAndConversationId(Long id, Long conversationId);
     int countByConversationId(Long conversationId);
+
+    @Query("SELECT m.conversation.id, COUNT(m) FROM AiChatMessage m " +
+           "WHERE m.conversation.user.id = :userId GROUP BY m.conversation.id")
+    List<Object[]> countMessagesByConversationForUser(@Param("userId") Long userId);
     void deleteByConversationId(Long conversationId);
 
     @Modifying

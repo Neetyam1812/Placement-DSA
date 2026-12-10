@@ -77,9 +77,18 @@ public class AiAssistantServiceImpl implements AiAssistantService {
     public List<ConversationSummaryDto> listConversations(Long userId) {
         requireUserId(userId);
         List<AiConversation> conversations = conversationRepository.findByUserIdOrderByUpdatedAtDescIdDesc(userId);
+        if (conversations.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, Integer> countsByConvId = new java.util.HashMap<>();
+        for (Object[] row : messageRepository.countMessagesByConversationForUser(userId)) {
+            if (row != null && row.length >= 2 && row[0] != null && row[1] != null) {
+                countsByConvId.put(((Number) row[0]).longValue(), ((Number) row[1]).intValue());
+            }
+        }
         List<ConversationSummaryDto> summaries = new ArrayList<>(conversations.size());
         for (AiConversation c : conversations) {
-            int msgCount = messageRepository.countByConversationId(c.getId());
+            int msgCount = countsByConvId.getOrDefault(c.getId(), 0);
             summaries.add(toSummaryDto(c, msgCount));
         }
         return summaries;

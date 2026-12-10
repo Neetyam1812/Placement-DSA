@@ -13,6 +13,7 @@ import java.util.Optional;
 
 public interface AptitudeService {
     List<AptitudeQuestion> getAllQuestions();
+    long countAllQuestions();
     AptitudeQuestion saveQuestion(AptitudeQuestion question);
     List<AptitudeQuestion> getQuestionsByCategory(String category);
     List<AptitudeQuestion> getTestQuestions(String category, int count);

@@ -23,14 +23,11 @@ public class AiChatPageController {
 
     @GetMapping("/ai-assistant")
     public String aiAssistantPage(Principal principal, Model model) {
-        User currentUser = null;
-        if (principal != null && principal.getName() != null) {
+        User currentUser = userService.getCurrentUser();
+        if (currentUser == null && principal != null && principal.getName() != null) {
             currentUser = userService.findByUsername(principal.getName())
                     .or(() -> userService.findByEmail(principal.getName()))
                     .orElse(null);
-        }
-        if (currentUser == null) {
-            currentUser = userService.getCurrentUser();
         }
         if (currentUser == null) {
             return "redirect:/login";

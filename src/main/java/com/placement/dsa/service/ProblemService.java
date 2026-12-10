@@ -8,6 +8,7 @@ import java.util.Optional;
 public interface ProblemService {
     List<DailyProblem> getAllProblems();
     List<DailyProblem> getPublishedProblems();
+    List<DailyProblem> getRecentProblems(int limit);
     List<DailyProblem> searchProblems(String search, String difficulty, String topic);
     List<DailyProblem> searchPublishedProblems(String search, String difficulty, String topic);
     Optional<DailyProblem> getProblemById(Long id);

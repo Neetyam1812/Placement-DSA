@@ -8,6 +8,7 @@ import com.placement.dsa.entity.*;
 import com.placement.dsa.repository.*;
 import com.placement.dsa.service.AptitudeQuestionBank;
 import com.placement.dsa.service.AptitudeService;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,6 +26,10 @@ public class AptitudeServiceImpl implements AptitudeService {
     private final AptitudeQuestionBank questionBank;
     private final com.placement.dsa.service.ActivityService activityService;
     private final ObjectMapper objectMapper = new ObjectMapper();
+    @Value("${app.cache.ttl-ms:45000}")
+    private long cacheTtlMs = 45_000L;
+    private final TtlCache<Long> questionCountCache = new TtlCache<>(() -> cacheTtlMs);
+    private final TtlCache<List<AptitudeTest>> allTestsCache = new TtlCache<>(() -> cacheTtlMs);
 
     public AptitudeServiceImpl(AptitudeQuestionRepository questionRepository,
                                AptitudeTestRepository testRepository,
@@ -48,6 +53,12 @@ public class AptitudeServiceImpl implements AptitudeService {
     }
 
     @Override
+    public long countAllQuestions() {
+        Long count = questionCountCache.getOrLoad(questionRepository::count);
+        return count != null ? count : 0L;
+    }
+
+    @Override
     @Transactional
     public AptitudeQuestion saveQuestion(AptitudeQuestion question) {
         if (question.getDifficulty() != null) {
@@ -66,7 +77,9 @@ public class AptitudeServiceImpl implements AptitudeService {
         if (question.getValidationStatus() == null || question.getValidationStatus().isBlank()) {
             question.setValidationStatus("VALIDATED");
         }
-        return questionRepository.save(question);
+        AptitudeQuestion saved = questionRepository.save(question);
+        questionCountCache.invalidate();
+        return saved;
     }
 
     @Override
@@ -103,7 +116,7 @@ public class AptitudeServiceImpl implements AptitudeService {
 
     @Override
     public List<AptitudeTest> getAllTests() {
-        return testRepository.findAll();
+        return allTestsCache.getOrLoad(() -> List.copyOf(testRepository.findAll()));
     }
 
     @Override
@@ -555,6 +568,7 @@ public class AptitudeServiceImpl implements AptitudeService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<AptitudeResult> getUserResults(Long userId) {
         return resultRepository.findByUserIdOrderByStartTimeDesc(userId);
     }

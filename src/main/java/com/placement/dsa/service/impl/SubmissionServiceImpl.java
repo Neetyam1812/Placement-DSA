@@ -161,4 +161,42 @@ public class SubmissionServiceImpl implements SubmissionService {
     public long countUserSolvedProblems(Long userId) {
         return submissionRepository.countDistinctSolvedProblemsByUserId(userId);
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public java.util.Set<Long> getSolvedProblemIds(Long userId) {
+        if (userId == null) {
+            return java.util.Set.of();
+        }
+        return new java.util.HashSet<>(submissionRepository.findSolvedProblemIdsByUserId(userId));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public java.util.Set<Long> getAttemptedProblemIds(Long userId) {
+        if (userId == null) {
+            return java.util.Set.of();
+        }
+        return new java.util.HashSet<>(submissionRepository.findAttemptedProblemIdsByUserId(userId));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public java.util.Map<String, java.util.Set<Long>> getUserProblemStatusSets(Long userId) {
+        java.util.Set<Long> solvedIds = new java.util.HashSet<>();
+        java.util.Set<Long> attemptedIds = new java.util.HashSet<>();
+        if (userId != null) {
+            for (Object[] row : submissionRepository.findSubmissionProblemStatusesByUserId(userId)) {
+                if (row == null || row.length < 2 || row[0] == null) {
+                    continue;
+                }
+                Long problemId = ((Number) row[0]).longValue();
+                attemptedIds.add(problemId);
+                if ("ACCEPTED".equalsIgnoreCase(String.valueOf(row[1]))) {
+                    solvedIds.add(problemId);
+                }
+            }
+        }
+        return java.util.Map.of("solved", solvedIds, "attempted", attemptedIds);
+    }
 }

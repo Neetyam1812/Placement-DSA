@@ -4,14 +4,21 @@ import com.placement.dsa.dto.UserActivityDto;
 import com.placement.dsa.entity.*;
 import com.placement.dsa.repository.*;
 import com.placement.dsa.service.ActivityService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 public class ActivityServiceImpl implements ActivityService {
@@ -20,6 +27,17 @@ public class ActivityServiceImpl implements ActivityService {
     private final UserRepository userRepository;
     private final SubmissionRepository submissionRepository;
     private final AcademicPaperRepository paperRepository;
+
+    @Value("${app.cache.ttl-ms:45000}")
+    private long cacheTtlMs = 45_000L;
+
+    private final ConcurrentHashMap<Long, TtlCache<List<UserActivityDto>>> activitiesCache = new ConcurrentHashMap<>();
+
+    @Autowired(required = false)
+    private ApplicationEventPublisher eventPublisher;
+
+    @Autowired(required = false)
+    private PlatformTransactionManager transactionManager;
 
     private static final DateTimeFormatter TIME_FORMATTER = DateTimeFormatter.ofPattern("MMM dd, yyyy HH:mm");
 
@@ -52,6 +70,20 @@ public class ActivityServiceImpl implements ActivityService {
                 .build();
 
         activityRepository.save(activity);
+        evictAndNotify(user.getId());
+    }
+
+    private void evictAndNotify(Long userId) {
+        if (userId == null) {
+            return;
+        }
+        TtlCache<List<UserActivityDto>> cache = activitiesCache.get(userId);
+        if (cache != null) {
+            cache.invalidate();
+        }
+        if (eventPublisher != null) {
+            eventPublisher.publishEvent(new UserProgressInvalidatedEvent(userId));
+        }
     }
 
     @Override
@@ -66,31 +98,56 @@ public class ActivityServiceImpl implements ActivityService {
     }
 
     @Override
-    @Transactional
     public List<UserActivityDto> getRecentActivities(Long userId) {
         if (userId == null) {
             return List.of();
         }
+        return activitiesCache
+                .computeIfAbsent(userId, id -> new TtlCache<>(() -> Math.min(cacheTtlMs, 60_000L)))
+                .getOrLoad(() -> loadRecentActivitiesFromDb(userId));
+    }
 
-        List<UserActivity> activities = activityRepository.findTop10ByUserIdOrderByCreatedAtDesc(userId);
+    private List<UserActivityDto> loadRecentActivitiesFromDb(Long userId) {
+        List<UserActivity> activities = fetchTop10ReadOnly(userId);
 
         // If no explicit activities logged yet, synthesize from existing historical user records
         if (activities.isEmpty()) {
-            User user = userRepository.findById(userId).orElse(null);
-            if (user != null) {
-                bootstrapHistoricalActivities(user);
-                activities = activityRepository.findTop10ByUserIdOrderByCreatedAtDesc(userId);
+            boolean added = runHistoricalBootstrapIfNeeded(userId);
+            if (added) {
+                activities = fetchTop10ReadOnly(userId);
             }
         }
 
         LocalDateTime now = LocalDateTime.now();
-        List<UserActivityDto> dtos = new ArrayList<>();
+        List<UserActivityDto> dtos = new ArrayList<>(activities.size());
 
         for (UserActivity act : activities) {
             dtos.add(mapToDto(act, now));
         }
 
-        return dtos;
+        return List.copyOf(dtos);
+    }
+
+    private List<UserActivity> fetchTop10ReadOnly(Long userId) {
+        if (transactionManager != null && !TransactionSynchronizationManager.isActualTransactionActive()) {
+            TransactionTemplate readTx = new TransactionTemplate(transactionManager);
+            readTx.setReadOnly(true);
+            return readTx.execute(status -> activityRepository.findTop10ByUserIdOrderByCreatedAtDesc(userId));
+        }
+        return activityRepository.findTop10ByUserIdOrderByCreatedAtDesc(userId);
+    }
+
+    private boolean runHistoricalBootstrapIfNeeded(Long userId) {
+        if (transactionManager != null && !TransactionSynchronizationManager.isActualTransactionActive()) {
+            TransactionTemplate writeTx = new TransactionTemplate(transactionManager);
+            Boolean result = writeTx.execute(status -> {
+                User user = userRepository.findById(userId).orElse(null);
+                return user != null && bootstrapHistoricalActivities(user);
+            });
+            return Boolean.TRUE.equals(result);
+        }
+        User user = userRepository.findById(userId).orElse(null);
+        return user != null && bootstrapHistoricalActivities(user);
     }
 
     @Override
@@ -165,7 +222,8 @@ public class ActivityServiceImpl implements ActivityService {
         return then.format(DateTimeFormatter.ofPattern("MMM dd, yyyy"));
     }
 
-    private void bootstrapHistoricalActivities(User user) {
+    private boolean bootstrapHistoricalActivities(User user) {
+        boolean createdAny = false;
         // 1. Check recent submissions
         List<Submission> subs = submissionRepository.findTop10ByUserIdOrderBySubmittedAtDesc(user.getId());
         for (Submission s : subs) {
@@ -183,6 +241,7 @@ public class ActivityServiceImpl implements ActivityService {
                     .createdAt(s.getSubmittedAt() != null ? s.getSubmittedAt() : LocalDateTime.now().minusHours(2))
                     .build();
             activityRepository.save(act);
+            createdAny = true;
         }
 
         // 2. Check academic papers
@@ -199,6 +258,8 @@ public class ActivityServiceImpl implements ActivityService {
                     .createdAt(p.getCreatedAt() != null ? p.getCreatedAt() : LocalDateTime.now().minusDays(1))
                     .build();
             activityRepository.save(act);
+            createdAny = true;
         }
+        return createdAny;
     }
 }

@@ -7,6 +7,8 @@ import com.placement.dsa.dto.*;
 import com.placement.dsa.entity.*;
 import com.placement.dsa.repository.*;
 import com.placement.dsa.service.AcademicPaperService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,6 +27,9 @@ public class AcademicPaperServiceImpl implements AcademicPaperService {
     private final AIService aiService;
     private final com.placement.dsa.service.ActivityService activityService;
     private final ObjectMapper objectMapper = new ObjectMapper();
+
+    @Autowired(required = false)
+    private ApplicationEventPublisher eventPublisher;
 
     public AcademicPaperServiceImpl(AcademicPaperRepository paperRepository,
                                     PaperQuestionRepository questionRepository,
@@ -395,8 +400,14 @@ public class AcademicPaperServiceImpl implements AcademicPaperService {
     @Override
     @Transactional
     public void deletePaper(Long paperId) {
+        Long ownerId = paperRepository.findById(paperId)
+                .map(p -> p.getCreatedBy() != null ? p.getCreatedBy().getId() : null)
+                .orElse(null);
         citationRepository.findByPaperIdOrderByCitationNumberAsc(paperId).forEach(citationRepository::delete);
         questionRepository.deleteByPaperId(paperId);
         paperRepository.deleteById(paperId);
+        if (ownerId != null && eventPublisher != null) {
+            eventPublisher.publishEvent(new UserProgressInvalidatedEvent(ownerId));
+        }
     }
 }

@@ -15,6 +15,7 @@ public interface UserService {
     Optional<User> findByEmail(String email);
     User getCurrentUser();
     List<User> getAllUsers();
+    List<User> getRecentUsers(int limit);
     User updateUserProfile(Long userId, User updatedData);
     User updateStudentProfile(Long userId, AccountProfileDto profileDto);
     User updateStudentPreferences(Long userId, AccountPreferencesDto preferencesDto);

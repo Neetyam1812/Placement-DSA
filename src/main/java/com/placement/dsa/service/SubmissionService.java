@@ -13,4 +13,7 @@ public interface SubmissionService {
     List<Submission> getProblemSubmissions(Long problemId);
     List<Submission> getUserProblemSubmissions(Long userId, Long problemId);
     long countUserSolvedProblems(Long userId);
+    java.util.Set<Long> getSolvedProblemIds(Long userId);
+    java.util.Set<Long> getAttemptedProblemIds(Long userId);
+    java.util.Map<String, java.util.Set<Long>> getUserProblemStatusSets(Long userId);
 }
