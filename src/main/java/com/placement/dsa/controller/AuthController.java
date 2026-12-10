@@ -159,7 +159,7 @@ public class AuthController {
         EmailSendResult result = userService.initiatePasswordResetWithResult(cleanEmail);
         if (!result.mailConfigured()) {
             redirectAttributes.addFlashAttribute("deliveryError",
-                    "Email delivery is unavailable: Gmail SMTP credentials (GMAIL_USERNAME / GMAIL_APP_PASSWORD) are not configured on the server.");
+                    "Email delivery is unavailable: outbound email credentials (BREVO_API_KEY / RESEND_API_KEY over HTTPS, or GMAIL_USERNAME / GMAIL_APP_PASSWORD for SMTP) are not configured on the server.");
         } else if (!result.sent() && result.failureMessage() != null && !result.failureMessage().startsWith("Please wait ")) {
             redirectAttributes.addFlashAttribute("deliveryError", result.failureMessage());
         }
@@ -173,7 +173,7 @@ public class AuthController {
         EmailSendResult result = userService.initiatePasswordResetWithResult(cleanEmail);
         if (!result.mailConfigured()) {
             redirectAttributes.addFlashAttribute("deliveryError",
-                    "Email delivery is unavailable: Gmail SMTP credentials (GMAIL_USERNAME / GMAIL_APP_PASSWORD) are not configured on the server.");
+                    "Email delivery is unavailable: outbound email credentials (BREVO_API_KEY / RESEND_API_KEY over HTTPS, or GMAIL_USERNAME / GMAIL_APP_PASSWORD for SMTP) are not configured on the server.");
         } else if (!result.sent() && result.failureMessage() != null && !result.failureMessage().startsWith("Please wait ")) {
             redirectAttributes.addFlashAttribute("deliveryError", result.failureMessage());
         }

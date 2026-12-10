@@ -36,7 +36,7 @@
                     </div>
 
                     <div th:if="${resend and !sent and deliveryError == null}" class="alert alert-warning py-2 small mb-3" role="alert">
-                        <i class="bi bi-exclamation-triangle-fill me-1"></i> Could not send a new verification code right now. Wait for the cooldown timer or verify SMTP settings.
+                        <i class="bi bi-exclamation-triangle-fill me-1"></i> Could not send a new verification code right now. Wait for the cooldown timer or check email delivery settings.
                     </div>
 
                     <div th:if="${sent and !resend}" class="alert alert-success py-2 small mb-3" role="status">

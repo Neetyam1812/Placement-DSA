@@ -1,5 +1,8 @@
 package com.placement.dsa;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.placement.dsa.service.EmailSendResult;
 import com.placement.dsa.service.impl.EmailServiceImpl;
 import jakarta.mail.Session;
 import jakarta.mail.internet.MimeMessage;
@@ -11,7 +14,10 @@ import org.springframework.mail.MailSendException;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.io.IOException;
+import java.util.Map;
 import java.util.Properties;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -23,6 +29,11 @@ class EmailServiceImplUnitTest {
     void clearSystemProperties() {
         System.clearProperty("GMAIL_USERNAME");
         System.clearProperty("GMAIL_APP_PASSWORD");
+        System.clearProperty("EMAIL_PROVIDER");
+        System.clearProperty("BREVO_API_KEY");
+        System.clearProperty("RESEND_API_KEY");
+        System.clearProperty("EMAIL_FROM");
+        System.clearProperty("EMAIL_FROM_NAME");
     }
 
     @Test
@@ -112,5 +123,158 @@ class EmailServiceImplUnitTest {
         assertThat(service.isMailConfigured()).isFalse();
         assertThat(service.sendVerificationEmailWithResult("reset_user@testuni.edu", "123456", "Deepak").sent()).isFalse();
         verify(mockSender, never()).send(any(MimeMessage.class));
+    }
+
+    @Test
+    @DisplayName("Brevo HTTPS API takes priority over SMTP in auto mode and sends JSON over port 443")
+    void testBrevoHttpsApiPreferredInAutoModeOverSmtp() throws Exception {
+        JavaMailSenderImpl mockSender = mock(JavaMailSenderImpl.class);
+        AtomicReference<String> capturedUrl = new AtomicReference<>();
+        AtomicReference<Map<String, String>> capturedHeaders = new AtomicReference<>();
+        AtomicReference<String> capturedBody = new AtomicReference<>();
+
+        EmailServiceImpl service = new EmailServiceImpl(mockSender) {
+            @Override
+            protected HttpPostResponse executeHttpsJsonPost(String url, Map<String, String> headers, String jsonBody) {
+                capturedUrl.set(url);
+                capturedHeaders.set(headers);
+                capturedBody.set(jsonBody);
+                return new HttpPostResponse(201, "{\"messageId\":\"<brevo-123>\"}");
+            }
+        };
+        ReflectionTestUtils.setField(service, "allowEnv", false);
+        ReflectionTestUtils.setField(service, "allowDotEnv", false);
+        ReflectionTestUtils.setField(service, "mailFrom", "gojo46931@gmail.com");
+        ReflectionTestUtils.setField(service, "mailPassword", "abcd efgh ijkl mnop");
+        ReflectionTestUtils.setField(service, "brevoApiKey", "xkeysib-test-secret-123");
+
+        assertThat(service.isMailConfigured()).isTrue();
+        assertThat(service.getMailTransportSummary()).isEqualTo("Brevo HTTPS API (port 443)");
+        assertThat(service.getMaskedSenderEmail()).isEqualTo("go***@gmail.com");
+
+        EmailSendResult result = service.sendPasswordResetEmailWithResult("student@example.com", "918273", "Aarav");
+
+        assertThat(result.sent()).isTrue();
+        assertThat(result.mailConfigured()).isTrue();
+        assertThat(capturedUrl.get()).isEqualTo("https://api.brevo.com/v3/smtp/email");
+        assertThat(capturedHeaders.get()).containsEntry("api-key", "xkeysib-test-secret-123");
+
+        JsonNode json = new ObjectMapper().readTree(capturedBody.get());
+        assertThat(json.path("sender").path("email").asText()).isEqualTo("gojo46931@gmail.com");
+        assertThat(json.path("to").get(0).path("email").asText()).isEqualTo("student@example.com");
+        assertThat(json.path("subject").asText()).contains("Password Reset Code");
+        assertThat(json.path("htmlContent").asText()).contains("918273");
+        verify(mockSender, never()).send(any(MimeMessage.class));
+    }
+
+    @Test
+    @DisplayName("Brevo HTTP errors and network failures return sanitized failure messages without leaking API keys")
+    void testBrevoHttpsApiErrorHandlingAndSecretRedaction() {
+        JavaMailSenderImpl mockSender = mock(JavaMailSenderImpl.class);
+        EmailServiceImpl unauthorizedService = new EmailServiceImpl(mockSender) {
+            @Override
+            protected HttpPostResponse executeHttpsJsonPost(String url, Map<String, String> headers, String jsonBody) {
+                return new HttpPostResponse(401, "{\"message\":\"Unauthorized key xkeysib-leak-secret\"}");
+            }
+        };
+        ReflectionTestUtils.setField(unauthorizedService, "allowEnv", false);
+        ReflectionTestUtils.setField(unauthorizedService, "allowDotEnv", false);
+        ReflectionTestUtils.setField(unauthorizedService, "mailFromAddress", "noreply@example.com");
+        ReflectionTestUtils.setField(unauthorizedService, "brevoApiKey", "xkeysib-leak-secret");
+
+        EmailSendResult authFail = unauthorizedService.sendVerificationEmailWithResult("student@example.com", "112233", "Riya");
+        assertThat(authFail.sent()).isFalse();
+        assertThat(authFail.mailConfigured()).isTrue();
+        assertThat(authFail.failureMessage()).contains("Brevo API authentication failed");
+        assertThat(authFail.failureMessage()).doesNotContain("xkeysib-leak-secret");
+
+        EmailServiceImpl ioFailService = new EmailServiceImpl(mockSender) {
+            @Override
+            protected HttpPostResponse executeHttpsJsonPost(String url, Map<String, String> headers, String jsonBody)
+                    throws IOException {
+                throw new IOException("Timed out connecting with xkeysib-leak-secret");
+            }
+        };
+        ReflectionTestUtils.setField(ioFailService, "allowEnv", false);
+        ReflectionTestUtils.setField(ioFailService, "allowDotEnv", false);
+        ReflectionTestUtils.setField(ioFailService, "mailFromAddress", "noreply@example.com");
+        ReflectionTestUtils.setField(ioFailService, "brevoApiKey", "xkeysib-leak-secret");
+
+        EmailSendResult netFail = ioFailService.sendTestEmailWithResult("admin@example.com", "Admin");
+        assertThat(netFail.sent()).isFalse();
+        assertThat(netFail.failureMessage()).contains("port 443").doesNotContain("xkeysib-leak-secret");
+    }
+
+    @Test
+    @DisplayName("Resend HTTPS API sends expected Bearer header and payload over port 443")
+    void testResendHttpsApiDispatch() throws Exception {
+        JavaMailSenderImpl mockSender = mock(JavaMailSenderImpl.class);
+        AtomicReference<String> capturedUrl = new AtomicReference<>();
+        AtomicReference<Map<String, String>> capturedHeaders = new AtomicReference<>();
+        AtomicReference<String> capturedBody = new AtomicReference<>();
+
+        EmailServiceImpl service = new EmailServiceImpl(mockSender) {
+            @Override
+            protected HttpPostResponse executeHttpsJsonPost(String url, Map<String, String> headers, String jsonBody) {
+                capturedUrl.set(url);
+                capturedHeaders.set(headers);
+                capturedBody.set(jsonBody);
+                return new HttpPostResponse(200, "{\"id\":\"re_12345\"}");
+            }
+        };
+        ReflectionTestUtils.setField(service, "allowEnv", false);
+        ReflectionTestUtils.setField(service, "allowDotEnv", false);
+        ReflectionTestUtils.setField(service, "mailFromAddress", "otp@placementdsa.dev");
+        ReflectionTestUtils.setField(service, "resendApiKey", "re_test_key_999");
+
+        assertThat(service.isMailConfigured()).isTrue();
+        assertThat(service.getMailTransportSummary()).isEqualTo("Resend HTTPS API (port 443)");
+
+        EmailSendResult result = service.sendVerificationEmailWithResult("user@gmail.com", "654321", "Karan");
+
+        assertThat(result.sent()).isTrue();
+        assertThat(capturedUrl.get()).isEqualTo("https://api.resend.com/emails");
+        assertThat(capturedHeaders.get()).containsEntry("Authorization", "Bearer re_test_key_999");
+
+        JsonNode json = new ObjectMapper().readTree(capturedBody.get());
+        assertThat(json.path("from").asText()).isEqualTo("Placement DSA <otp@placementdsa.dev>");
+        assertThat(json.path("to").get(0).asText()).isEqualTo("user@gmail.com");
+        assertThat(json.path("html").asText()).contains("654321");
+        verify(mockSender, never()).send(any(MimeMessage.class));
+    }
+
+    @Test
+    @DisplayName("Explicit EMAIL_PROVIDER mode forces SMTP or flags missing sender cleanly")
+    void testExplicitProviderSelectionAndMissingSenderMessage() throws Exception {
+        JavaMailSenderImpl mockSender = mock(JavaMailSenderImpl.class);
+        Properties props = new Properties();
+        when(mockSender.getJavaMailProperties()).thenReturn(props);
+        when(mockSender.createMimeMessage()).thenReturn(new MimeMessage((Session) null));
+
+        // 1. Force SMTP even though BREVO_API_KEY is present
+        EmailServiceImpl smtpForced = new EmailServiceImpl(mockSender);
+        ReflectionTestUtils.setField(smtpForced, "allowEnv", false);
+        ReflectionTestUtils.setField(smtpForced, "allowDotEnv", false);
+        ReflectionTestUtils.setField(smtpForced, "mailProvider", "smtp");
+        ReflectionTestUtils.setField(smtpForced, "brevoApiKey", "xkeysib-ignored");
+        ReflectionTestUtils.setField(smtpForced, "mailFrom", "sender@gmail.com");
+        ReflectionTestUtils.setField(smtpForced, "mailPassword", "abcd efgh ijkl mnop");
+
+        assertThat(smtpForced.getMailTransportSummary()).isEqualTo("Gmail SMTP (smtp.gmail.com:587)");
+        assertThat(smtpForced.sendVerificationEmail("student@gmail.com", "555111", "Sia")).isTrue();
+        verify(mockSender, times(1)).send(any(MimeMessage.class));
+
+        // 2. Brevo key provided without sender email fails cleanly with actionable message
+        EmailServiceImpl missingSender = new EmailServiceImpl(mockSender);
+        ReflectionTestUtils.setField(missingSender, "allowEnv", false);
+        ReflectionTestUtils.setField(missingSender, "allowDotEnv", false);
+        ReflectionTestUtils.setField(missingSender, "mailProvider", "brevo");
+        ReflectionTestUtils.setField(missingSender, "brevoApiKey", "xkeysib-valid-key");
+
+        assertThat(missingSender.isMailConfigured()).isFalse();
+        EmailSendResult res = missingSender.sendPasswordResetEmailWithResult("user@gmail.com", "000111", "Sia");
+        assertThat(res.sent()).isFalse();
+        assertThat(res.mailConfigured()).isFalse();
+        assertThat(res.failureMessage()).contains("EMAIL_FROM");
     }
 }

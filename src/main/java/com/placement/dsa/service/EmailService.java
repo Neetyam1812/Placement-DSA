@@ -41,4 +41,8 @@ public interface EmailService {
     default String getMaskedSenderEmail() {
         return "";
     }
+
+    default String getMailTransportSummary() {
+        return isMailConfigured() ? "Gmail SMTP (smtp.gmail.com:587)" : "Not Configured";
+    }
 }

@@ -451,6 +451,7 @@ public class AdminController {
 
         boolean mailOk = emailService.isMailConfigured();
         diag.put("mailConfigured", mailOk ? "Configured" : "Not Configured");
+        diag.put("mailTransport", emailService.getMailTransportSummary());
         String maskedSender = emailService.getMaskedSenderEmail();
         diag.put("mailSenderMasked", (maskedSender != null && !maskedSender.isBlank()) ? maskedSender : "Not Set");
         diag.put("mailPasswordStatus", mailOk ? "Configured (masked)" : "Not Set");

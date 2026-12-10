@@ -30,7 +30,7 @@
                     </div>
 
                     <div th:if="${requested and deliveryError == null and mailConfigured != null and !mailConfigured and !sent}" class="alert alert-warning py-2 small mb-3" role="alert">
-                        <i class="bi bi-info-circle-fill me-1"></i> If an account exists for this email address, your reset attempt was logged, but email delivery could not complete because Gmail SMTP is unconfigured.
+                        <i class="bi bi-info-circle-fill me-1"></i> If an account exists for this email address, your reset attempt was logged, but email delivery could not complete because outbound email delivery is not configured.
                     </div>
 
                     <div th:if="${error}" class="alert alert-danger py-2 small mb-3" role="alert">

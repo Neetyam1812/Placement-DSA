@@ -1,5 +1,7 @@
 package com.placement.dsa.service.impl;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.placement.dsa.service.EmailSendResult;
 import com.placement.dsa.service.EmailService;
 import jakarta.mail.MessagingException;
@@ -20,31 +22,76 @@ import org.springframework.web.util.HtmlUtils;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileReader;
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Properties;
 
 /**
- * Email service with multi-source credential resolution:
- * 1. application.properties (spring.mail.username / spring.mail.password)
- * 2. OS Environment Variables (GMAIL_USERNAME / GMAIL_APP_PASSWORD)
- * 3. JVM System Properties (-DGMAIL_USERNAME / -DGMAIL_APP_PASSWORD)
+ * Multi-transport email service with 4-source credential resolution:
+ * 1. Spring application.properties
+ * 2. OS Environment Variables
+ * 3. JVM System Properties
  * 4. Local .env file in the project root
  *
- * Gmail App Password spaces are stripped automatically.
- * Credentials and OTP values are NEVER logged.
+ * Supports HTTPS Email APIs over port 443 (Brevo v3 and Resend) for cloud hosts such as Render Free tier
+ * that block outbound SMTP ports (25/465/587), while preserving Gmail SMTP for local development.
+ * Credentials, API keys, and OTP values are NEVER logged.
  */
 @Service
 public class EmailServiceImpl implements EmailService {
 
     private static final Logger log = LoggerFactory.getLogger(EmailServiceImpl.class);
+    private static final ObjectMapper JSON_MAPPER = new ObjectMapper();
+    private static final String DEFAULT_BREVO_API_URL = "https://api.brevo.com/v3/smtp/email";
+    private static final String DEFAULT_RESEND_API_URL = "https://api.resend.com/emails";
+
+    private enum MailTransport {
+        BREVO_API,
+        RESEND_API,
+        GMAIL_SMTP,
+        NONE
+    }
+
+    public record HttpPostResponse(int statusCode, String body) {}
 
     private final JavaMailSender mailSender;
+    private volatile HttpClient httpClient;
 
     @Value("${spring.mail.username:}")
-    private String mailFrom;
+    private String mailFrom = "";
 
     @Value("${spring.mail.password:}")
-    private String mailPassword;
+    private String mailPassword = "";
+
+    @Value("${app.mail.provider:auto}")
+    private String mailProvider = "auto";
+
+    @Value("${app.mail.from:}")
+    private String mailFromAddress = "";
+
+    @Value("${app.mail.from-name:Placement DSA}")
+    private String mailFromName = "Placement DSA";
+
+    @Value("${app.mail.brevo.api-key:}")
+    private String brevoApiKey = "";
+
+    @Value("${app.mail.brevo.api-url:" + DEFAULT_BREVO_API_URL + "}")
+    private String brevoApiUrl = DEFAULT_BREVO_API_URL;
+
+    @Value("${app.mail.resend.api-key:}")
+    private String resendApiKey = "";
+
+    @Value("${app.mail.resend.api-url:" + DEFAULT_RESEND_API_URL + "}")
+    private String resendApiUrl = DEFAULT_RESEND_API_URL;
 
     @Value("${app.mail.allow-env:true}")
     private boolean allowEnv = true;
@@ -58,42 +105,72 @@ public class EmailServiceImpl implements EmailService {
 
     // ── Multi-source credential resolution ──────────────────────────────
 
-    private String getEffectiveUsername() {
-        if (mailFrom != null && !mailFrom.trim().isEmpty()) {
-            return mailFrom.trim();
+    private String resolveConfigValue(String springPropValue, String envAndPropertyKey) {
+        if (springPropValue != null && !springPropValue.trim().isEmpty()) {
+            return springPropValue.trim();
         }
-        String envUser = readEnv("GMAIL_USERNAME");
-        if (envUser != null && !envUser.trim().isEmpty()) {
-            return envUser.trim();
+        String envVal = readEnv(envAndPropertyKey);
+        if (envVal != null && !envVal.trim().isEmpty()) {
+            return envVal.trim();
         }
-        String propUser = System.getProperty("GMAIL_USERNAME");
-        if (propUser != null && !propUser.trim().isEmpty()) {
-            return propUser.trim();
+        String sysVal = System.getProperty(envAndPropertyKey);
+        if (sysVal != null && !sysVal.trim().isEmpty()) {
+            return sysVal.trim();
         }
-        String dotEnvUser = readFromDotEnv("GMAIL_USERNAME");
-        if (dotEnvUser != null && !dotEnvUser.trim().isEmpty()) {
-            return dotEnvUser.trim();
+        String dotEnvVal = readFromDotEnv(envAndPropertyKey);
+        if (dotEnvVal != null && !dotEnvVal.trim().isEmpty()) {
+            return dotEnvVal.trim();
         }
         return "";
     }
 
+    private String getEffectiveUsername() {
+        return resolveConfigValue(mailFrom, "GMAIL_USERNAME");
+    }
+
     private String getEffectivePassword() {
-        if (mailPassword != null && !mailPassword.trim().isEmpty()) {
-            return normalizeAppPassword(mailPassword);
+        return normalizeAppPassword(resolveConfigValue(mailPassword, "GMAIL_APP_PASSWORD"));
+    }
+
+    private String getEffectiveSenderEmail() {
+        String explicitFrom = resolveConfigValue(mailFromAddress, "EMAIL_FROM");
+        if (!explicitFrom.isEmpty()) {
+            return explicitFrom;
         }
-        String envPass = readEnv("GMAIL_APP_PASSWORD");
-        if (envPass != null && !envPass.trim().isEmpty()) {
-            return normalizeAppPassword(envPass);
+        return getEffectiveUsername();
+    }
+
+    private String getEffectiveSenderName() {
+        String name = resolveConfigValue(mailFromName, "EMAIL_FROM_NAME");
+        return name.isEmpty() ? "Placement DSA" : name;
+    }
+
+    private String getEffectiveBrevoApiKey() {
+        return resolveConfigValue(brevoApiKey, "BREVO_API_KEY");
+    }
+
+    private String getEffectiveResendApiKey() {
+        return resolveConfigValue(resendApiKey, "RESEND_API_KEY");
+    }
+
+    private String getEffectiveProviderMode() {
+        // Explicit env/sysprop overrides default Spring field value "auto" cleanly when unset in application.properties
+        String envProvider = readEnv("EMAIL_PROVIDER");
+        if (envProvider != null && !envProvider.trim().isEmpty()) {
+            return envProvider.trim().toLowerCase(Locale.ROOT);
         }
-        String propPass = System.getProperty("GMAIL_APP_PASSWORD");
-        if (propPass != null && !propPass.trim().isEmpty()) {
-            return normalizeAppPassword(propPass);
+        String sysProvider = System.getProperty("EMAIL_PROVIDER");
+        if (sysProvider != null && !sysProvider.trim().isEmpty()) {
+            return sysProvider.trim().toLowerCase(Locale.ROOT);
         }
-        String dotEnvPass = readFromDotEnv("GMAIL_APP_PASSWORD");
-        if (dotEnvPass != null && !dotEnvPass.trim().isEmpty()) {
-            return normalizeAppPassword(dotEnvPass);
+        String dotEnvProvider = readFromDotEnv("EMAIL_PROVIDER");
+        if (dotEnvProvider != null && !dotEnvProvider.trim().isEmpty()) {
+            return dotEnvProvider.trim().toLowerCase(Locale.ROOT);
         }
-        return "";
+        if (mailProvider != null && !mailProvider.trim().isEmpty()) {
+            return mailProvider.trim().toLowerCase(Locale.ROOT);
+        }
+        return "auto";
     }
 
     protected String readEnv(String key) {
@@ -112,11 +189,51 @@ public class EmailServiceImpl implements EmailService {
         return raw.replaceAll("\\s+", "");
     }
 
-    @Override
-    public boolean isMailConfigured() {
+    private boolean isSmtpConfigured() {
         return mailSender != null
                 && !getEffectiveUsername().isEmpty()
                 && !getEffectivePassword().isEmpty();
+    }
+
+    private MailTransport resolveEffectiveTransport() {
+        String mode = getEffectiveProviderMode();
+        String senderEmail = getEffectiveSenderEmail();
+        boolean hasBrevo = !getEffectiveBrevoApiKey().isEmpty() && !senderEmail.isEmpty();
+        boolean hasResend = !getEffectiveResendApiKey().isEmpty() && !senderEmail.isEmpty();
+        boolean hasSmtp = isSmtpConfigured();
+
+        return switch (mode) {
+            case "brevo" -> hasBrevo ? MailTransport.BREVO_API : MailTransport.NONE;
+            case "resend" -> hasResend ? MailTransport.RESEND_API : MailTransport.NONE;
+            case "smtp" -> hasSmtp ? MailTransport.GMAIL_SMTP : MailTransport.NONE;
+            default -> {
+                if (hasBrevo) {
+                    yield MailTransport.BREVO_API;
+                }
+                if (hasResend) {
+                    yield MailTransport.RESEND_API;
+                }
+                if (hasSmtp) {
+                    yield MailTransport.GMAIL_SMTP;
+                }
+                yield MailTransport.NONE;
+            }
+        };
+    }
+
+    @Override
+    public boolean isMailConfigured() {
+        return resolveEffectiveTransport() != MailTransport.NONE;
+    }
+
+    @Override
+    public String getMailTransportSummary() {
+        return switch (resolveEffectiveTransport()) {
+            case BREVO_API -> "Brevo HTTPS API (port 443)";
+            case RESEND_API -> "Resend HTTPS API (port 443)";
+            case GMAIL_SMTP -> "Gmail SMTP (smtp.gmail.com:587)";
+            case NONE -> "Not Configured";
+        };
     }
 
     /**
@@ -214,7 +331,7 @@ public class EmailServiceImpl implements EmailService {
 
     @Override
     public String getMaskedSenderEmail() {
-        String u = getEffectiveUsername();
+        String u = getEffectiveSenderEmail();
         if (u == null || u.isBlank()) {
             return "";
         }
@@ -230,13 +347,213 @@ public class EmailServiceImpl implements EmailService {
             log.warn("Aborted sending {} email: recipient address is blank.", emailKind);
             return EmailSendResult.failure(isMailConfigured(), "A valid recipient email address is required.");
         }
-        if (!isMailConfigured()) {
-            log.warn("Gmail SMTP credentials not configured (GMAIL_USERNAME / GMAIL_APP_PASSWORD). {} email aborted for domain @{}",
-                    emailKind, getDomain(toEmail));
-            return EmailSendResult.failure(false,
-                    "Gmail SMTP credentials (GMAIL_USERNAME / GMAIL_APP_PASSWORD) are not configured in the server environment.");
+
+        MailTransport transport = resolveEffectiveTransport();
+        if (transport == MailTransport.NONE) {
+            String msg = buildMissingConfigurationMessage();
+            log.warn("Outbound email not configured ({}). {} email aborted for domain @{}",
+                    getEffectiveProviderMode(), emailKind, getDomain(toEmail));
+            return EmailSendResult.failure(false, msg);
         }
 
+        return switch (transport) {
+            case BREVO_API -> sendViaBrevoHttpsApi(toEmail.trim(), subject, htmlContent, emailKind);
+            case RESEND_API -> sendViaResendHttpsApi(toEmail.trim(), subject, htmlContent, emailKind);
+            case GMAIL_SMTP -> sendViaGmailSmtp(toEmail.trim(), subject, htmlContent, emailKind);
+            case NONE -> EmailSendResult.failure(false, buildMissingConfigurationMessage());
+        };
+    }
+
+    private String buildMissingConfigurationMessage() {
+        String mode = getEffectiveProviderMode();
+        String senderEmail = getEffectiveSenderEmail();
+        if ("brevo".equals(mode)) {
+            if (getEffectiveBrevoApiKey().isEmpty()) {
+                return "Brevo HTTPS Email API is selected (EMAIL_PROVIDER=brevo), but BREVO_API_KEY is not configured.";
+            }
+            return "Brevo HTTPS Email API is selected, but sender email (EMAIL_FROM or GMAIL_USERNAME) is not configured.";
+        }
+        if ("resend".equals(mode)) {
+            if (getEffectiveResendApiKey().isEmpty()) {
+                return "Resend HTTPS Email API is selected (EMAIL_PROVIDER=resend), but RESEND_API_KEY is not configured.";
+            }
+            return "Resend HTTPS Email API is selected, but sender email (EMAIL_FROM or GMAIL_USERNAME) is not configured.";
+        }
+        if (!getEffectiveBrevoApiKey().isEmpty() || !getEffectiveResendApiKey().isEmpty()) {
+            if (senderEmail.isEmpty()) {
+                return "HTTPS Email API key is set, but sender email (EMAIL_FROM or GMAIL_USERNAME) is not configured.";
+            }
+        }
+        return "Email credentials are not configured in the server environment (set BREVO_API_KEY / RESEND_API_KEY + EMAIL_FROM for HTTPS, or GMAIL_USERNAME / GMAIL_APP_PASSWORD for local SMTP).";
+    }
+
+    private EmailSendResult sendViaBrevoHttpsApi(String toEmail, String subject, String htmlContent, String emailKind) {
+        String apiKey = getEffectiveBrevoApiKey();
+        String senderEmail = getEffectiveSenderEmail();
+        String senderName = getEffectiveSenderName();
+        String endpoint = (brevoApiUrl != null && !brevoApiUrl.isBlank()) ? brevoApiUrl.trim() : DEFAULT_BREVO_API_URL;
+
+        try {
+            Map<String, Object> payload = new LinkedHashMap<>();
+            Map<String, String> senderMap = new LinkedHashMap<>();
+            senderMap.put("name", senderName);
+            senderMap.put("email", senderEmail);
+            payload.put("sender", senderMap);
+            payload.put("to", List.of(Map.of("email", toEmail)));
+            payload.put("subject", subject);
+            payload.put("htmlContent", htmlContent);
+
+            String jsonBody = JSON_MAPPER.writeValueAsString(payload);
+            log.info("Dispatching {} email via Brevo HTTPS API (port 443) to domain @{}", emailKind, getDomain(toEmail));
+
+            HttpPostResponse response = executeHttpsJsonPost(
+                    endpoint,
+                    Map.of("api-key", apiKey),
+                    jsonBody
+            );
+            return handleHttpsApiResponse("Brevo", response, emailKind, toEmail,
+                    "Brevo API authentication failed. Verify BREVO_API_KEY and confirm your sender email is verified in Brevo.");
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            log.warn("Brevo HTTPS API dispatch interrupted for {} email to domain @{}", emailKind, getDomain(toEmail));
+            return EmailSendResult.failure(true, "Email dispatch was interrupted. Please try again.");
+        } catch (IOException e) {
+            log.error("Brevo HTTPS API network failure for {} email to domain @{}: {}",
+                    emailKind, getDomain(toEmail), sanitizeExceptionMessage(e));
+            return EmailSendResult.failure(true,
+                    "Unable to reach Brevo HTTPS email API (port 443). Please check network access and try again.");
+        } catch (Exception e) {
+            log.error("Unexpected failure sending {} email via Brevo to domain @{}: {}",
+                    emailKind, getDomain(toEmail), sanitizeExceptionMessage(e));
+            return EmailSendResult.failure(true,
+                    "An unexpected error occurred while sending email via Brevo. Please try again.");
+        }
+    }
+
+    private EmailSendResult sendViaResendHttpsApi(String toEmail, String subject, String htmlContent, String emailKind) {
+        String apiKey = getEffectiveResendApiKey();
+        String senderEmail = getEffectiveSenderEmail();
+        String cleanName = getEffectiveSenderName().replace("<", "").replace(">", "").trim();
+        String fromHeader = cleanName.isEmpty() ? senderEmail : cleanName + " <" + senderEmail + ">";
+        String endpoint = (resendApiUrl != null && !resendApiUrl.isBlank()) ? resendApiUrl.trim() : DEFAULT_RESEND_API_URL;
+
+        try {
+            Map<String, Object> payload = new LinkedHashMap<>();
+            payload.put("from", fromHeader);
+            payload.put("to", List.of(toEmail));
+            payload.put("subject", subject);
+            payload.put("html", htmlContent);
+
+            String jsonBody = JSON_MAPPER.writeValueAsString(payload);
+            log.info("Dispatching {} email via Resend HTTPS API (port 443) to domain @{}", emailKind, getDomain(toEmail));
+
+            HttpPostResponse response = executeHttpsJsonPost(
+                    endpoint,
+                    Map.of("Authorization", "Bearer " + apiKey),
+                    jsonBody
+            );
+            return handleHttpsApiResponse("Resend", response, emailKind, toEmail,
+                    "Resend API authentication or domain check failed. Verify RESEND_API_KEY and your verified sender domain.");
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            log.warn("Resend HTTPS API dispatch interrupted for {} email to domain @{}", emailKind, getDomain(toEmail));
+            return EmailSendResult.failure(true, "Email dispatch was interrupted. Please try again.");
+        } catch (IOException e) {
+            log.error("Resend HTTPS API network failure for {} email to domain @{}: {}",
+                    emailKind, getDomain(toEmail), sanitizeExceptionMessage(e));
+            return EmailSendResult.failure(true,
+                    "Unable to reach Resend HTTPS email API (port 443). Please check network access and try again.");
+        } catch (Exception e) {
+            log.error("Unexpected failure sending {} email via Resend to domain @{}: {}",
+                    emailKind, getDomain(toEmail), sanitizeExceptionMessage(e));
+            return EmailSendResult.failure(true,
+                    "An unexpected error occurred while sending email via Resend. Please try again.");
+        }
+    }
+
+    private EmailSendResult handleHttpsApiResponse(String providerName,
+                                                   HttpPostResponse response,
+                                                   String emailKind,
+                                                   String toEmail,
+                                                   String authFailureMessage) {
+        int code = response != null ? response.statusCode() : 0;
+        if (code >= 200 && code < 300) {
+            log.info("Successfully delivered {} email via {} HTTPS API (HTTP {}) to domain @{}",
+                    emailKind, providerName, code, getDomain(toEmail));
+            return EmailSendResult.success();
+        }
+        String detail = extractSafeApiErrorMessage(response != null ? response.body() : null);
+        log.error("{} HTTPS API rejected {} email to domain @{} with HTTP {}{}",
+                providerName, emailKind, getDomain(toEmail), code, detail.isEmpty() ? "" : " (" + detail + ")");
+
+        if (code == 401 || code == 403) {
+            return EmailSendResult.failure(true, authFailureMessage);
+        }
+        if (code == 429) {
+            return EmailSendResult.failure(true,
+                    providerName + " rate limit reached temporarily. Please wait a minute and try again.");
+        }
+        if (code >= 500) {
+            return EmailSendResult.failure(true,
+                    providerName + " email service returned a temporary server error (HTTP " + code + "). Please try again shortly.");
+        }
+        return EmailSendResult.failure(true,
+                providerName + " rejected email delivery (HTTP " + code + ")" + (detail.isEmpty() ? "." : ": " + detail));
+    }
+
+    private String extractSafeApiErrorMessage(String responseBody) {
+        if (responseBody == null || responseBody.isBlank()) {
+            return "";
+        }
+        try {
+            JsonNode root = JSON_MAPPER.readTree(responseBody);
+            if (root.hasNonNull("message")) {
+                return sanitizeStringSecrets(root.get("message").asText());
+            }
+            if (root.hasNonNull("error")) {
+                JsonNode errNode = root.get("error");
+                return sanitizeStringSecrets(errNode.isTextual() ? errNode.asText() : errNode.toString());
+            }
+        } catch (Exception ignored) {
+            // Non-JSON response body
+        }
+        String trimmed = sanitizeStringSecrets(responseBody.trim());
+        return trimmed.length() > 160 ? trimmed.substring(0, 160) + "..." : trimmed;
+    }
+
+    protected HttpPostResponse executeHttpsJsonPost(String url, Map<String, String> headers, String jsonBody)
+            throws IOException, InterruptedException {
+        HttpRequest.Builder builder = HttpRequest.newBuilder()
+                .uri(URI.create(url))
+                .timeout(Duration.ofSeconds(15))
+                .header("Accept", "application/json")
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(jsonBody, StandardCharsets.UTF_8));
+        if (headers != null) {
+            headers.forEach(builder::header);
+        }
+        HttpResponse<String> response = getHttpClient()
+                .send(builder.build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        return new HttpPostResponse(response.statusCode(), response.body());
+    }
+
+    private HttpClient getHttpClient() {
+        HttpClient client = this.httpClient;
+        if (client == null) {
+            synchronized (this) {
+                client = this.httpClient;
+                if (client == null) {
+                    client = HttpClient.newBuilder()
+                            .connectTimeout(Duration.ofSeconds(10))
+                            .build();
+                    this.httpClient = client;
+                }
+            }
+        }
+        return client;
+    }
+
+    private EmailSendResult sendViaGmailSmtp(String toEmail, String subject, String htmlContent, String emailKind) {
         synchronizeMailSenderCredentials();
         String senderEmail = getEffectiveUsername();
 
@@ -245,8 +562,8 @@ public class EmailServiceImpl implements EmailService {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
 
-            helper.setFrom(senderEmail, "Placement DSA");
-            helper.setTo(toEmail.trim());
+            helper.setFrom(senderEmail, getEffectiveSenderName());
+            helper.setTo(toEmail);
             helper.setSubject(subject);
             helper.setText(htmlContent, true);
 
@@ -283,11 +600,28 @@ public class EmailServiceImpl implements EmailService {
         if (msg == null || msg.isBlank()) {
             return e.getClass().getSimpleName();
         }
-        String effectivePass = getEffectivePassword();
-        if (!effectivePass.isEmpty() && msg.contains(effectivePass)) {
-            return e.getClass().getSimpleName() + " (redacted)";
+        String sanitized = sanitizeStringSecrets(msg);
+        return sanitized.length() > 300 ? sanitized.substring(0, 300) + "..." : sanitized;
+    }
+
+    private String sanitizeStringSecrets(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return "";
         }
-        return msg.length() > 300 ? msg.substring(0, 300) + "..." : msg;
+        String sanitized = raw;
+        String effectivePass = getEffectivePassword();
+        if (!effectivePass.isEmpty() && sanitized.contains(effectivePass)) {
+            sanitized = sanitized.replace(effectivePass, "[REDACTED]");
+        }
+        String effectiveBrevo = getEffectiveBrevoApiKey();
+        if (!effectiveBrevo.isEmpty() && sanitized.contains(effectiveBrevo)) {
+            sanitized = sanitized.replace(effectiveBrevo, "[REDACTED]");
+        }
+        String effectiveResend = getEffectiveResendApiKey();
+        if (!effectiveResend.isEmpty() && sanitized.contains(effectiveResend)) {
+            sanitized = sanitized.replace(effectiveResend, "[REDACTED]");
+        }
+        return sanitized;
     }
 
     protected String readFromDotEnv(String key) {

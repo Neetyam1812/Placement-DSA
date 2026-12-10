@@ -142,8 +142,9 @@
                 <h6 class="fw-bold text-white mb-2"><i class="bi bi-envelope-check me-2 text-cyan"></i> Outbound Email Verification</h6>
                 <div class="small text-secondary mb-3">
                     <div>Status: <strong class="text-white" th:text="${diagnostics['mailConfigured']}">Configured</strong></div>
+                    <div>Transport: <span class="text-light" th:text="${diagnostics['mailTransport']}">Brevo HTTPS API (port 443)</span></div>
                     <div>Sender: <span class="font-monospace text-light" th:text="${diagnostics['mailSenderMasked']}">go***@gmail.com</span></div>
-                    <div>App Password: <span class="text-muted" th:text="${diagnostics['mailPasswordStatus']}">Configured (masked)</span></div>
+                    <div>Credentials / API Key: <span class="text-muted" th:text="${diagnostics['mailPasswordStatus']}">Configured (masked)</span></div>
                 </div>
                 <form th:action="@{/admin/settings/test-email}" method="post">
                     <button type="submit" class="btn btn-outline-info btn-sm w-100">
