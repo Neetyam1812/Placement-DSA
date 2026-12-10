@@ -5,6 +5,7 @@ import com.placement.dsa.config.DatabaseUrlEnvironmentPostProcessor;
 import com.placement.dsa.config.DatabaseUrlEnvironmentPostProcessor.ParsedDatabaseConfig;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -13,6 +14,7 @@ import org.springframework.mock.env.MockEnvironment;
 import org.springframework.test.web.servlet.MockMvc;
 
 import javax.sql.DataSource;
+import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -178,6 +180,46 @@ class RenderDeploymentConfigTest {
 
         DataSourceConfig.initializePostgreSqlSchema(existingDs, env);
         verify(existingConn, never()).createStatement();
+    }
+
+    @Test
+    @DisplayName("DatabaseUrlEnvironmentPostProcessor loads .env fallback safely without overriding explicit env or H2 tests")
+    void readsDotEnvDatabaseEntriesSafely(@TempDir Path tempDir) throws Exception {
+        Path envFile = tempDir.resolve(".env");
+        Files.writeString(envFile, """
+                # comment line
+                GMAIL_USERNAME=test@gmail.com
+                export DB_URL="jdbc:postgresql://ep-pooler.us-east-2.aws.neon.tech/neondb?sslmode=require"
+                DB_USERNAME='neondb_owner'
+                DB_PASSWORD=secret_pass
+                DB_SCHEMA=placement_dsa
+                """, StandardCharsets.UTF_8);
+
+        DatabaseUrlEnvironmentPostProcessor processor = new DatabaseUrlEnvironmentPostProcessor() {
+            @Override
+            protected File resolveDotEnvFile() {
+                return envFile.toFile();
+            }
+        };
+
+        MockEnvironment localEnv = new MockEnvironment()
+                .withProperty("DB_PASSWORD", "1812"); // Dangling local password without DB_URL must not mix with .env Neon host
+        processor.postProcessEnvironment(localEnv, new SpringApplication(DsaApplication.class));
+        assertThat(localEnv.getProperty("spring.datasource.url"))
+                .isEqualTo("jdbc:postgresql://ep-pooler.us-east-2.aws.neon.tech/neondb?sslmode=require&currentSchema=placement_dsa");
+        assertThat(localEnv.getProperty("spring.datasource.username")).isEqualTo("neondb_owner");
+        assertThat(localEnv.getProperty("spring.datasource.password")).isEqualTo("secret_pass");
+        assertThat(localEnv.getProperty("app.db.schema")).isEqualTo("placement_dsa");
+
+        MockEnvironment disabledEnv = new MockEnvironment()
+                .withProperty("app.db.allow-dotenv", "false");
+        processor.postProcessEnvironment(disabledEnv, new SpringApplication(DsaApplication.class));
+        assertThat(disabledEnv.getProperty("spring.datasource.url")).isNull();
+
+        MockEnvironment h2Env = new MockEnvironment()
+                .withProperty("spring.datasource.url", "jdbc:h2:mem:testdb");
+        processor.postProcessEnvironment(h2Env, new SpringApplication(DsaApplication.class));
+        assertThat(h2Env.getProperty("spring.datasource.url")).isEqualTo("jdbc:h2:mem:testdb");
     }
 
     @Test

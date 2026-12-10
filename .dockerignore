@@ -1,6 +1,7 @@
 # Environment & Secrets
 .env
 .env.*
+.neon
 
 # Build & Packaged Artifacts
 target/

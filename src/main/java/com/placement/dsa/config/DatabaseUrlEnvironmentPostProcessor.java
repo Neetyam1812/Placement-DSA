@@ -7,6 +7,9 @@ import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.MapPropertySource;
 import org.springframework.core.env.Profiles;
 
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileReader;
 import java.net.URI;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
@@ -35,22 +38,37 @@ public class DatabaseUrlEnvironmentPostProcessor implements EnvironmentPostProce
 
     @Override
     public void postProcessEnvironment(ConfigurableEnvironment environment, SpringApplication application) {
+        // Preserve non-PostgreSQL datasources such as H2 in tests or MySQL profiles
+        String currentDatasourceUrl = trimToNull(environment.getProperty("spring.datasource.url"));
+        if (currentDatasourceUrl != null
+                && (currentDatasourceUrl.startsWith("jdbc:h2:") || currentDatasourceUrl.startsWith("jdbc:mysql:"))) {
+            return;
+        }
+        if (environment.acceptsProfiles(Profiles.of("mysql", "prod"))) {
+            return;
+        }
+
         boolean isRenderProfile = environment.acceptsProfiles(Profiles.of("render"));
         String explicitSpringUrl = trimToNull(environment.getProperty("SPRING_DATASOURCE_URL"));
         String dbUrl = trimToNull(environment.getProperty("DB_URL"));
         String databaseUrl = trimToNull(environment.getProperty("DATABASE_URL"));
 
-        if (!isRenderProfile && databaseUrl == null) {
+        Map<String, String> dotEnv = Map.of();
+        if (explicitSpringUrl == null && dbUrl == null && databaseUrl == null
+                && !Boolean.FALSE.equals(environment.getProperty("app.db.allow-dotenv", Boolean.class))) {
+            dotEnv = readDotEnvEntries(resolveDotEnvFile());
+        }
+
+        if (!isRenderProfile && databaseUrl == null && dotEnv.isEmpty()) {
             return;
         }
 
-        // Preserve non-PostgreSQL datasources such as H2 in automated tests
-        String currentDatasourceUrl = trimToNull(environment.getProperty("spring.datasource.url"));
-        if (currentDatasourceUrl != null && currentDatasourceUrl.startsWith("jdbc:h2:")) {
-            return;
-        }
+        String dotEnvSchema = trimToNull(dotEnv.get("DB_SCHEMA"));
+        String schema = validateSchema(
+                trimToNull(environment.getProperty("DB_SCHEMA")) != null
+                        ? environment.getProperty("DB_SCHEMA")
+                        : (dotEnvSchema != null ? dotEnvSchema : resolveSchema(environment)));
 
-        String schema = validateSchema(resolveSchema(environment));
         Map<String, Object> overrides = new LinkedHashMap<>();
 
         if (explicitSpringUrl != null) {
@@ -68,17 +86,9 @@ public class DatabaseUrlEnvironmentPostProcessor implements EnvironmentPostProce
                 }
             }
         } else if (databaseUrl != null) {
-            ParsedDatabaseConfig parsed = parseDatabaseUrl(databaseUrl, schema);
-            overrides.put("spring.datasource.url", parsed.jdbcUrl());
-
-            if (parsed.username() != null && trimToNull(environment.getProperty("DB_USERNAME")) == null
-                    && trimToNull(environment.getProperty("SPRING_DATASOURCE_USERNAME")) == null) {
-                overrides.put("spring.datasource.username", parsed.username());
-            }
-            if (parsed.password() != null && trimToNull(environment.getProperty("DB_PASSWORD")) == null
-                    && trimToNull(environment.getProperty("SPRING_DATASOURCE_PASSWORD")) == null) {
-                overrides.put("spring.datasource.password", parsed.password());
-            }
+            applyParsedUrlOverrides(environment, parseDatabaseUrl(databaseUrl, schema), overrides);
+        } else if (!dotEnv.isEmpty()) {
+            applyDotEnvOverrides(environment, dotEnv, schema, overrides);
         }
 
         if (!overrides.isEmpty()) {
@@ -178,6 +188,89 @@ public class DatabaseUrlEnvironmentPostProcessor implements EnvironmentPostProce
         if (schema != null) return schema;
         schema = trimToNull(environment.getProperty("spring.jpa.properties.hibernate.default_schema"));
         return schema != null ? schema : DEFAULT_SCHEMA;
+    }
+
+    private static void applyParsedUrlOverrides(
+            ConfigurableEnvironment environment,
+            ParsedDatabaseConfig parsed,
+            Map<String, Object> overrides) {
+        overrides.put("spring.datasource.url", parsed.jdbcUrl());
+
+        if (parsed.username() != null && trimToNull(environment.getProperty("SPRING_DATASOURCE_USERNAME")) == null) {
+            overrides.put("spring.datasource.username", parsed.username());
+        }
+        if (parsed.password() != null && trimToNull(environment.getProperty("SPRING_DATASOURCE_PASSWORD")) == null) {
+            overrides.put("spring.datasource.password", parsed.password());
+        }
+    }
+
+    static void applyDotEnvOverrides(
+            ConfigurableEnvironment environment,
+            Map<String, String> dotEnv,
+            String schema,
+            Map<String, Object> overrides) {
+        String dotEnvDbUrl = trimToNull(dotEnv.get("DB_URL"));
+        String dotEnvDatabaseUrl = trimToNull(dotEnv.get("DATABASE_URL"));
+        String dotEnvUser = trimToNull(dotEnv.get("DB_USERNAME"));
+        String dotEnvPass = trimToNull(dotEnv.get("DB_PASSWORD"));
+        String dotEnvSchema = trimToNull(dotEnv.get("DB_SCHEMA"));
+
+        if (dotEnvDbUrl != null) {
+            overrides.put("spring.datasource.url", appendCurrentSchemaIfMissing(dotEnvDbUrl, schema));
+        } else if (dotEnvDatabaseUrl != null) {
+            applyParsedUrlOverrides(environment, parseDatabaseUrl(dotEnvDatabaseUrl, schema), overrides);
+        } else {
+            return;
+        }
+
+        if (dotEnvUser != null && trimToNull(environment.getProperty("SPRING_DATASOURCE_USERNAME")) == null) {
+            overrides.put("spring.datasource.username", dotEnvUser);
+        }
+        if (dotEnvPass != null && trimToNull(environment.getProperty("SPRING_DATASOURCE_PASSWORD")) == null) {
+            overrides.put("spring.datasource.password", dotEnvPass);
+        }
+        if (dotEnvSchema != null && trimToNull(environment.getProperty("DB_SCHEMA")) == null) {
+            overrides.put("app.db.schema", schema);
+            overrides.put("spring.jpa.properties.hibernate.default_schema", schema);
+        }
+    }
+
+    protected File resolveDotEnvFile() {
+        File envFile = new File(System.getProperty("user.dir"), ".env");
+        return envFile.exists() ? envFile : new File(".env");
+    }
+
+    static Map<String, String> readDotEnvEntries(File envFile) {
+        if (envFile == null || !envFile.exists() || !envFile.isFile()) {
+            return Map.of();
+        }
+        Map<String, String> entries = new LinkedHashMap<>();
+        try (BufferedReader reader = new BufferedReader(new FileReader(envFile, StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                String trimmed = line.replace("\uFEFF", "").trim();
+                if (trimmed.isEmpty() || trimmed.startsWith("#")) {
+                    continue;
+                }
+                if (trimmed.startsWith("export ")) {
+                    trimmed = trimmed.substring(7).trim();
+                }
+                int eqIdx = trimmed.indexOf('=');
+                if (eqIdx <= 0) {
+                    continue;
+                }
+                String k = trimmed.substring(0, eqIdx).trim();
+                String v = trimmed.substring(eqIdx + 1).trim();
+                if (v.length() >= 2 && ((v.startsWith("\"") && v.endsWith("\""))
+                        || (v.startsWith("'") && v.endsWith("'")))) {
+                    v = v.substring(1, v.length() - 1);
+                }
+                entries.put(k, v);
+            }
+        } catch (Exception ignored) {
+            return Map.of();
+        }
+        return entries;
     }
 
     private static String trimToNull(String value) {
