@@ -277,4 +277,50 @@ class EmailServiceImplUnitTest {
         assertThat(res.mailConfigured()).isFalse();
         assertThat(res.failureMessage()).contains("EMAIL_FROM");
     }
+
+    @Test
+    @DisplayName("Resend defaults to onboarding@resend.dev when EMAIL_FROM is unset and surfaces 403 domain details safely")
+    void testResendDefaultsToOnboardingSenderAndSurfacesForbiddenDetails() throws Exception {
+        JavaMailSenderImpl mockSender = mock(JavaMailSenderImpl.class);
+        AtomicReference<String> capturedBody = new AtomicReference<>();
+
+        EmailServiceImpl sandboxService = new EmailServiceImpl(mockSender) {
+            @Override
+            protected HttpPostResponse executeHttpsJsonPost(String url, Map<String, String> headers, String jsonBody) {
+                capturedBody.set(jsonBody);
+                return new HttpPostResponse(200, "{\"id\":\"re_sandbox_1\"}");
+            }
+        };
+        ReflectionTestUtils.setField(sandboxService, "allowEnv", false);
+        ReflectionTestUtils.setField(sandboxService, "allowDotEnv", false);
+        // Simulate Render having GMAIL_USERNAME set while EMAIL_FROM is omitted
+        ReflectionTestUtils.setField(sandboxService, "mailFrom", "gojo46931@gmail.com");
+        ReflectionTestUtils.setField(sandboxService, "resendApiKey", "re_test_sandbox_key");
+
+        assertThat(sandboxService.isMailConfigured()).isTrue();
+        assertThat(sandboxService.getMailTransportSummary()).isEqualTo("Resend HTTPS API (port 443)");
+        assertThat(sandboxService.getMaskedSenderEmail()).isEqualTo("on***@resend.dev");
+
+        EmailSendResult ok = sandboxService.sendPasswordResetEmailWithResult("gojo46931@gmail.com", "778899", "Student");
+        assertThat(ok.sent()).isTrue();
+        JsonNode json = new ObjectMapper().readTree(capturedBody.get());
+        assertThat(json.path("from").asText()).isEqualTo("Placement DSA <onboarding@resend.dev>");
+        verify(mockSender, never()).send(any(MimeMessage.class));
+
+        EmailServiceImpl forbiddenService = new EmailServiceImpl(mockSender) {
+            @Override
+            protected HttpPostResponse executeHttpsJsonPost(String url, Map<String, String> headers, String jsonBody) {
+                return new HttpPostResponse(403,
+                        "{\"message\":\"You can only send testing emails to your own email address (gojo46931@gmail.com). re_secret_hidden\"}");
+            }
+        };
+        ReflectionTestUtils.setField(forbiddenService, "allowEnv", false);
+        ReflectionTestUtils.setField(forbiddenService, "allowDotEnv", false);
+        ReflectionTestUtils.setField(forbiddenService, "resendApiKey", "re_secret_hidden");
+
+        EmailSendResult forbidden = forbiddenService.sendPasswordResetEmailWithResult("other@gmail.com", "112233", "Other");
+        assertThat(forbidden.sent()).isFalse();
+        assertThat(forbidden.failureMessage()).contains("You can only send testing emails to your own email address");
+        assertThat(forbidden.failureMessage()).doesNotContain("re_secret_hidden");
+    }
 }

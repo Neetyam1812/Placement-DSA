@@ -53,6 +53,7 @@ public class EmailServiceImpl implements EmailService {
     private static final ObjectMapper JSON_MAPPER = new ObjectMapper();
     private static final String DEFAULT_BREVO_API_URL = "https://api.brevo.com/v3/smtp/email";
     private static final String DEFAULT_RESEND_API_URL = "https://api.resend.com/emails";
+    private static final String DEFAULT_RESEND_SANDBOX_FROM = "onboarding@resend.dev";
 
     private enum MailTransport {
         BREVO_API,
@@ -140,6 +141,15 @@ public class EmailServiceImpl implements EmailService {
         return getEffectiveUsername();
     }
 
+    private String getEffectiveResendSenderEmail() {
+        String explicitFrom = resolveConfigValue(mailFromAddress, "EMAIL_FROM");
+        if (!explicitFrom.isEmpty()) {
+            return explicitFrom;
+        }
+        // Resend rejects unverified free webmail domains like @gmail.com; default to Resend's built-in onboarding sender.
+        return DEFAULT_RESEND_SANDBOX_FROM;
+    }
+
     private String getEffectiveSenderName() {
         String name = resolveConfigValue(mailFromName, "EMAIL_FROM_NAME");
         return name.isEmpty() ? "Placement DSA" : name;
@@ -199,7 +209,7 @@ public class EmailServiceImpl implements EmailService {
         String mode = getEffectiveProviderMode();
         String senderEmail = getEffectiveSenderEmail();
         boolean hasBrevo = !getEffectiveBrevoApiKey().isEmpty() && !senderEmail.isEmpty();
-        boolean hasResend = !getEffectiveResendApiKey().isEmpty() && !senderEmail.isEmpty();
+        boolean hasResend = !getEffectiveResendApiKey().isEmpty();
         boolean hasSmtp = isSmtpConfigured();
 
         return switch (mode) {
@@ -331,7 +341,11 @@ public class EmailServiceImpl implements EmailService {
 
     @Override
     public String getMaskedSenderEmail() {
-        String u = getEffectiveSenderEmail();
+        String u = switch (resolveEffectiveTransport()) {
+            case RESEND_API -> getEffectiveResendSenderEmail();
+            case GMAIL_SMTP -> getEffectiveUsername();
+            case BREVO_API, NONE -> getEffectiveSenderEmail();
+        };
         if (u == null || u.isBlank()) {
             return "";
         }
@@ -374,14 +388,11 @@ public class EmailServiceImpl implements EmailService {
             return "Brevo HTTPS Email API is selected, but sender email (EMAIL_FROM or GMAIL_USERNAME) is not configured.";
         }
         if ("resend".equals(mode)) {
-            if (getEffectiveResendApiKey().isEmpty()) {
-                return "Resend HTTPS Email API is selected (EMAIL_PROVIDER=resend), but RESEND_API_KEY is not configured.";
-            }
-            return "Resend HTTPS Email API is selected, but sender email (EMAIL_FROM or GMAIL_USERNAME) is not configured.";
+            return "Resend HTTPS Email API is selected (EMAIL_PROVIDER=resend), but RESEND_API_KEY is not configured.";
         }
-        if (!getEffectiveBrevoApiKey().isEmpty() || !getEffectiveResendApiKey().isEmpty()) {
+        if (!getEffectiveBrevoApiKey().isEmpty()) {
             if (senderEmail.isEmpty()) {
-                return "HTTPS Email API key is set, but sender email (EMAIL_FROM or GMAIL_USERNAME) is not configured.";
+                return "Brevo HTTPS Email API key is set, but sender email (EMAIL_FROM or GMAIL_USERNAME) is not configured.";
             }
         }
         return "Email credentials are not configured in the server environment (set BREVO_API_KEY / RESEND_API_KEY + EMAIL_FROM for HTTPS, or GMAIL_USERNAME / GMAIL_APP_PASSWORD for local SMTP).";
@@ -432,7 +443,7 @@ public class EmailServiceImpl implements EmailService {
 
     private EmailSendResult sendViaResendHttpsApi(String toEmail, String subject, String htmlContent, String emailKind) {
         String apiKey = getEffectiveResendApiKey();
-        String senderEmail = getEffectiveSenderEmail();
+        String senderEmail = getEffectiveResendSenderEmail();
         String cleanName = getEffectiveSenderName().replace("<", "").replace(">", "").trim();
         String fromHeader = cleanName.isEmpty() ? senderEmail : cleanName + " <" + senderEmail + ">";
         String endpoint = (resendApiUrl != null && !resendApiUrl.isBlank()) ? resendApiUrl.trim() : DEFAULT_RESEND_API_URL;
@@ -487,7 +498,8 @@ public class EmailServiceImpl implements EmailService {
                 providerName, emailKind, getDomain(toEmail), code, detail.isEmpty() ? "" : " (" + detail + ")");
 
         if (code == 401 || code == 403) {
-            return EmailSendResult.failure(true, authFailureMessage);
+            String fullMsg = detail.isEmpty() ? authFailureMessage : authFailureMessage + " (" + detail + ")";
+            return EmailSendResult.failure(true, fullMsg);
         }
         if (code == 429) {
             return EmailSendResult.failure(true,
