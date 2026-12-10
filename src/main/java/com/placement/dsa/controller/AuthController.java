@@ -137,9 +137,24 @@ public class AuthController {
         }
     }
 
-    @PostMapping("/resend-verification-otp")
-    public String resendVerificationOtp(@RequestParam String email, RedirectAttributes redirectAttributes) {
+    @GetMapping("/resend-verification-otp")
+    public String resendVerificationOtpRedirect(@RequestParam(required = false, defaultValue = "") String email) {
         String cleanEmail = email != null ? email.trim().toLowerCase() : "";
+        if (cleanEmail.isEmpty()) {
+            return "redirect:/verify-email";
+        }
+        String encodedEmail = URLEncoder.encode(cleanEmail, StandardCharsets.UTF_8);
+        return "redirect:/verify-email?email=" + encodedEmail;
+    }
+
+    @PostMapping("/resend-verification-otp")
+    public String resendVerificationOtp(@RequestParam(required = false, defaultValue = "") String email,
+                                        RedirectAttributes redirectAttributes) {
+        String cleanEmail = email != null ? email.trim().toLowerCase() : "";
+        if (cleanEmail.isEmpty()) {
+            redirectAttributes.addFlashAttribute("deliveryError", "Please enter or register your email address first.");
+            return "redirect:/verify-email";
+        }
         EmailSendResult result = userService.resendVerificationOtpWithResult(cleanEmail);
         if (!result.sent() && result.failureMessage() != null) {
             redirectAttributes.addFlashAttribute("deliveryError", result.failureMessage());
@@ -167,9 +182,23 @@ public class AuthController {
         return "redirect:/verify-reset-code?email=" + encodedEmail + "&requested=true&sent=" + result.sent();
     }
 
-    @PostMapping("/resend-reset-otp")
-    public String resendResetOtp(@RequestParam String email, RedirectAttributes redirectAttributes) {
+    @GetMapping("/resend-reset-otp")
+    public String resendResetOtpRedirect(@RequestParam(required = false, defaultValue = "") String email) {
         String cleanEmail = email != null ? email.trim().toLowerCase() : "";
+        if (cleanEmail.isEmpty()) {
+            return "redirect:/forgot-password";
+        }
+        String encodedEmail = URLEncoder.encode(cleanEmail, StandardCharsets.UTF_8);
+        return "redirect:/verify-reset-code?email=" + encodedEmail;
+    }
+
+    @PostMapping("/resend-reset-otp")
+    public String resendResetOtp(@RequestParam(required = false, defaultValue = "") String email,
+                                 RedirectAttributes redirectAttributes) {
+        String cleanEmail = email != null ? email.trim().toLowerCase() : "";
+        if (cleanEmail.isEmpty()) {
+            return "redirect:/forgot-password";
+        }
         EmailSendResult result = userService.initiatePasswordResetWithResult(cleanEmail);
         if (!result.mailConfigured()) {
             redirectAttributes.addFlashAttribute("deliveryError",

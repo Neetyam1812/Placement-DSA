@@ -48,7 +48,7 @@ public class SecurityConfig {
                     "/", "/about", "/features", "/how-it-works", "/companies", "/companies/**",
                     "/login", "/register", 
                     "/verify-email", "/resend-verification-otp",
-                    "/forgot-password", "/verify-reset-code", "/reset-password",
+                    "/forgot-password", "/verify-reset-code", "/resend-reset-otp", "/reset-password",
                     "/css/**", "/js/**", "/img/**", "/images/**", "/icons/**", 
                     "/privacy-policy", "/terms", "/help", "/faq",
                     "/actuator/health", "/actuator/health/**"

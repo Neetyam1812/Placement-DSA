@@ -993,4 +993,40 @@ public class AuthenticationSecurityTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/dashboard"));
     }
+
+    @Test
+    @DisplayName("29. Resend OTP endpoints are publicly permitted and stay on verification pages without redirecting to login or home")
+    void testResendOtpEndpointsStayOnVerificationPages() throws Exception {
+        doReturn(true).when(emailService).isMailConfigured();
+        doReturn(EmailSendResult.success()).when(emailService).sendVerificationEmailWithResult(anyString(), anyString(), anyString());
+        doReturn(EmailSendResult.success()).when(emailService).sendPasswordResetEmailWithResult(anyString(), anyString(), anyString());
+
+        userService.registerUser(UserRegistrationDto.builder()
+                .fullName("Resend Test User")
+                .username("resend_test_user")
+                .email("resend_test@student.edu")
+                .password("Password123!")
+                .confirmPassword("Password123!")
+                .build());
+
+        mockMvc.perform(post("/resend-reset-otp").param("email", "resend_test@student.edu"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/verify-reset-code?email=resend_test%40student.edu&requested=true&sent=true"));
+
+        mockMvc.perform(post("/resend-verification-otp").param("email", "resend_test@student.edu"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrlPattern("/verify-email?email=resend_test%40student.edu&resend=true&sent=*"));
+
+        mockMvc.perform(get("/resend-reset-otp").param("email", "resend_test@student.edu"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/verify-reset-code?email=resend_test%40student.edu"));
+
+        mockMvc.perform(get("/resend-verification-otp").param("email", "resend_test@student.edu"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/verify-email?email=resend_test%40student.edu"));
+
+        mockMvc.perform(post("/resend-reset-otp").param("email", ""))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/forgot-password"));
+    }
 }

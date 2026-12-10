@@ -110,7 +110,9 @@ document.getElementById('verifyForm').addEventListener('submit', function() {
     btn.disabled = true;
 });
 
+var isResendingOtp = false;
 document.getElementById('resendForm').addEventListener('submit', function() {
+    isResendingOtp = true;
     var resendBtn = document.getElementById('resendBtn');
     resendBtn.disabled = true;
     resendBtn.textContent = 'Sending...';
@@ -136,6 +138,11 @@ document.getElementById('resendForm').addEventListener('submit', function() {
             expEl.textContent = 'Expires in ' + fmt(expiry);
         } else {
             expEl.textContent = 'Request a new OTP if expired';
+        }
+        if (isResendingOtp) {
+            resendBtn.disabled = true;
+            resendBtn.textContent = 'Sending...';
+            return;
         }
         if (cooldown > 0) {
             coolEl.textContent = 'Resend in ' + cooldown + 's';

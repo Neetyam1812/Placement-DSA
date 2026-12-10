@@ -97,7 +97,9 @@ document.getElementById('verifyResetForm').addEventListener('submit', function()
     btn.disabled = true;
 });
 
+var isResendingResetOtp = false;
 document.getElementById('resendResetForm').addEventListener('submit', function() {
+    isResendingResetOtp = true;
     var rBtn = document.getElementById('resendResetBtn');
     rBtn.disabled = true;
     rBtn.textContent = 'Sending...';
@@ -123,6 +125,11 @@ document.getElementById('resendResetForm').addEventListener('submit', function()
             expEl.textContent = 'Expires in ' + fmt(expiry);
         } else {
             expEl.textContent = 'Request a new code if expired';
+        }
+        if (isResendingResetOtp) {
+            resendBtn.disabled = true;
+            resendBtn.textContent = 'Sending...';
+            return;
         }
         if (cooldown > 0) {
             coolEl.textContent = 'Resend in ' + cooldown + 's';
