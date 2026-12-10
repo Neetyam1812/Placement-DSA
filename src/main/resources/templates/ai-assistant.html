@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('AI Chatbot & Smart Summarizer')}"></head>
+<body>
+
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="dashboard-layout">
+    <aside th:replace="~{fragments/layout :: sidebar('ai-assistant')}"></aside>
+
+    <main class="main-content">
+        <div class="container-fluid px-0">
+            <!-- Header Bar -->
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div>
+                    <h3 class="fw-bold text-white mb-1">
+                        <i class="bi bi-stars text-cyan me-2"></i> AI Chatbot &amp; Smart Summarizer
+                    </h3>
+                    <p class="text-muted small mb-0">
+                        Paste articles, notes, or technical content for structured summaries, or ask multi-turn questions in simple language.
+                    </p>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <span th:if="${assistantStatus.configured}" class="badge rounded-pill px-3 py-2 bg-success bg-opacity-25 text-light border border-success border-opacity-50 small">
+                        <i class="bi bi-cpu me-1 text-cyan"></i> <span th:text="${assistantStatus.provider}">Google Gemini</span>
+                    </span>
+                    <span th:unless="${assistantStatus.configured}" class="badge rounded-pill px-3 py-2 bg-warning bg-opacity-25 text-warning border border-warning border-opacity-50 small">
+                        <i class="bi bi-exclamation-triangle me-1"></i> API Key Required (`GEMINI_API_KEY`)
+                    </span>
+                </div>
+            </div>
+
+            <!-- Configuration Warning when GEMINI_API_KEY is not set -->
+            <div th:unless="${assistantStatus.configured}" class="alert alert-warning py-2 px-3 small mb-3" role="alert">
+                <i class="bi bi-key-fill me-1"></i>
+                <strong>Live AI Model Not Configured Yet:</strong>
+                Set <code class="text-dark">GEMINI_API_KEY</code> (or <code class="text-dark">AI_API_KEY</code>) in your server environment / <code class="text-dark">.env</code> to enable real Gemini responses. Fake or simulated AI replies are disabled by design.
+            </div>
+
+            <!-- Workspace Shell -->
+            <div class="ai-studio-shell"
+                 id="aiStudioRoot"
+                 th:data-max-chars="${assistantStatus.maxInputChars}"
+                 th:data-chunk-threshold="${assistantStatus.chunkThresholdChars}">
+
+                <!-- Left Sidebar: Saved Conversations -->
+                <section class="ai-history-panel" aria-label="Conversation history">
+                    <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+                        <h6 class="fw-bold text-white mb-0">
+                            <i class="bi bi-chat-left-text me-1 text-cyan"></i> Chat History
+                        </h6>
+                        <button type="button" class="btn btn-sm btn-brand-primary px-3" id="newChatBtn">
+                            <i class="bi bi-plus-lg me-1"></i> New Chat
+                        </button>
+                    </div>
+
+                    <div class="ai-history-list" id="conversationList">
+                        <div th:if="${#lists.isEmpty(conversations)}" class="text-muted small text-center py-4 px-2" id="emptyHistoryHint">
+                            No saved conversations yet.<br>Send your first prompt or click <strong>New Chat</strong>.
+                        </div>
+                        <div th:each="conv : ${conversations}"
+                             class="ai-history-item"
+                             th:data-id="${conv.id}"
+                             role="button"
+                             tabindex="0">
+                            <div class="min-w-0 flex-grow-1">
+                                <div class="fw-semibold small text-truncate" th:text="${conv.title}">Conversation</div>
+                                <div class="text-muted" style="font-size: 0.72rem;">
+                                    <span th:text="${conv.messageCount} + ' msgs'">0 msgs</span> &bull;
+                                    <span th:text="${conv.updatedAt != null ? #temporals.format(conv.updatedAt, 'MMM d, HH:mm') : ''}">Now</span>
+                                </div>
+                            </div>
+                            <button type="button"
+                                    class="btn btn-sm btn-link text-danger p-1 delete-conv-btn"
+                                    th:data-id="${conv.id}"
+                                    title="Delete conversation"
+                                    aria-label="Delete conversation">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Right Workspace: Active Chat & Smart Summarizer -->
+                <section class="ai-chat-panel" aria-label="AI assistant workspace">
+                    <!-- Controls Toolbar -->
+                    <div class="ai-chat-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <div class="min-w-0">
+                            <h6 class="fw-bold text-white mb-0 text-truncate" id="activeConvTitle">New Conversation</h6>
+                            <small class="text-muted" id="activeConvSubtitle">Honest, structured summaries &amp; contextual answers</small>
+                        </div>
+
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <div class="d-flex align-items-center gap-1">
+                                <label for="summaryLengthSelect" class="small text-muted mb-0">Summary Length:</label>
+                                <select id="summaryLengthSelect" class="form-select form-select-sm bg-dark text-light border-secondary" style="width: auto;">
+                                    <option value="VERY_SHORT">Very Short</option>
+                                    <option value="SHORT">Short</option>
+                                    <option value="MEDIUM" selected>Medium</option>
+                                    <option value="DETAILED">Detailed</option>
+                                </select>
+                            </div>
+
+                            <div class="d-flex align-items-center gap-1">
+                                <label for="webSearchSelect" class="small text-muted mb-0">Sources:</label>
+                                <select id="webSearchSelect" class="form-select form-select-sm bg-dark text-light border-secondary" style="width: auto;">
+                                    <option value="AUTO" selected>Auto Grounding</option>
+                                    <option value="TRUE">Search Web</option>
+                                    <option value="FALSE">Text Only</option>
+                                </select>
+                            </div>
+
+                            <button type="button" class="btn btn-sm btn-outline-custom" id="clearChatBtn" title="Clear current conversation messages">
+                                <i class="bi bi-eraser me-1"></i> Clear Chat
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Messages Viewport -->
+                    <div class="ai-chat-messages" id="chatMessagesContainer">
+                        <!-- Welcome Card -->
+                        <div class="ai-msg-row assistant" id="welcomeBlock">
+                            <div class="ai-msg-bubble">
+                                <div class="d-flex align-items-center gap-2 mb-2">
+                                    <span class="badge bg-info bg-opacity-25 text-cyan border border-info border-opacity-25">
+                                        <i class="bi bi-robot me-1"></i> Placement DSA AI Assistant
+                                    </span>
+                                    <span class="small text-muted">Accuracy-First &bull; Anti-Hallucination Mode</span>
+                                </div>
+                                <p class="mb-2">
+                                    Welcome! Paste <strong>any article, study notes, technical passage, or book chapter</strong> to receive a 7-part structured summary (Short Summary, Detailed Summary, Key Points, Main Ideas, Keywords, Conclusion, and Simple Explanation), or ask any question and follow up naturally.
+                                </p>
+                                <p class="small text-muted mb-3">
+                                    I will never invent facts, statistics, or citations. When content is incomplete or requires external verification, I will tell you honestly.
+                                </p>
+                                <div class="row g-2">
+                                    <div class="col-md-6">
+                                        <button type="button" class="w-100 ai-starter-btn starter-prompt-btn"
+                                                data-prompt="Explain Machine Learning in simple English with 2 real-world examples.">
+                                            <i class="bi bi-lightbulb text-warning me-1"></i> Explain Machine Learning simply with examples
+                                        </button>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <button type="button" class="w-100 ai-starter-btn starter-prompt-btn"
+                                                data-prompt="Summarize this content clearly: Microservices split a monolithic application into smaller independently deployable services that communicate over APIs, improving team scalability and fault isolation at the cost of distributed network latency, observability complexity, and eventual data consistency challenges.">
+                                            <i class="bi bi-file-text text-cyan me-1"></i> Summarize a technical paragraph into 7 sections
+                                        </button>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <button type="button" class="w-100 ai-starter-btn starter-prompt-btn"
+                                                data-prompt="Explain Time Complexity and Big-O notation with clear sorting examples.">
+                                            <i class="bi bi-cpu text-purple me-1"></i> Explain Big-O Complexity with examples
+                                        </button>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <button type="button" class="w-100 ai-starter-btn starter-prompt-btn"
+                                                data-prompt="What are the latest Java LTS features and official release details?">
+                                            <i class="bi bi-globe2 text-success me-1"></i> Ask a current question using Web Grounding
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Typing / Processing Indicator -->
+                    <div id="typingIndicator" class="px-4 py-2 d-none border-top border-secondary border-opacity-25" style="background: rgba(16, 11, 36, 0.5);">
+                        <div class="d-flex align-items-center gap-2 small text-cyan">
+                            <div class="ai-typing-dots"><span></span><span></span><span></span></div>
+                            <span id="typingStatusText">Analyzing input &amp; generating accurate response...</span>
+                        </div>
+                    </div>
+
+                    <!-- Inline Validation / Error Banner -->
+                    <div id="chatErrorBanner" class="mx-3 mt-2 alert alert-danger py-2 px-3 small d-none mb-0" role="alert">
+                        <div class="d-flex justify-content-between align-items-start gap-2">
+                            <div>
+                                <i class="bi bi-exclamation-octagon-fill me-1"></i>
+                                <span id="chatErrorText">An error occurred.</span>
+                            </div>
+                            <button type="button" class="btn-close btn-close-white btn-sm" id="dismissErrorBtn" aria-label="Dismiss"></button>
+                        </div>
+                    </div>
+
+                    <!-- Composer -->
+                    <form id="chatComposerForm" class="ai-chat-composer">
+                        <div class="mb-2">
+                            <label for="chatPromptInput" class="visually-hidden">Enter text, notes, or a question</label>
+                            <textarea id="chatPromptInput"
+                                      class="form-control ai-prompt-input"
+                                      rows="3"
+                                      placeholder="Paste lengthy notes/articles to summarize, or ask any question or follow-up... (Enter to send, Shift+Enter for new line)"></textarea>
+                        </div>
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                            <small class="text-muted">
+                                <span id="charCountLabel">0</span> / <span th:text="${assistantStatus.maxInputChars}">120000</span> chars
+                                <span class="ms-2 d-none d-sm-inline text-info" id="chunkHintBadge"></span>
+                            </small>
+                            <div class="d-flex align-items-center gap-2">
+                                <button type="submit" class="btn btn-brand-primary px-4" id="sendPromptBtn">
+                                    <span class="send-label"><i class="bi bi-send-fill me-1"></i> Send</span>
+                                    <span class="send-spinner d-none"><span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> Sending...</span>
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </section>
+            </div>
+        </div>
+    </main>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+<script th:src="@{/js/ai-assistant.js}"></script>
+</body>
+</html>

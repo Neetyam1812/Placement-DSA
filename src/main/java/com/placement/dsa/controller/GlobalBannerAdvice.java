@@ -5,7 +5,7 @@ import com.placement.dsa.service.SystemSettingService;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
 
-@ControllerAdvice(assignableTypes = {WebController.class, AdminController.class})
+@ControllerAdvice(assignableTypes = {WebController.class, AdminController.class, AiChatPageController.class})
 public class GlobalBannerAdvice {
 
     private final SystemSettingService systemSettingService;

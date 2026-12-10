@@ -1029,4 +1029,40 @@ public class AuthenticationSecurityTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/forgot-password"));
     }
+
+    @Test
+    @DisplayName("30. OTP dispatch sends strictly to existing registered user emails and ignores non-existent emails")
+    void testOtpSentOnlyWhenUserEmailExists() throws Exception {
+        doReturn(true).when(emailService).isMailConfigured();
+        doReturn(EmailSendResult.success()).when(emailService).sendVerificationEmailWithResult(anyString(), anyString(), anyString());
+        doReturn(EmailSendResult.success()).when(emailService).sendPasswordResetEmailWithResult(anyString(), anyString(), anyString());
+
+        userService.registerUser(UserRegistrationDto.builder()
+                .fullName("Gmail Verified Candidate")
+                .username("gmail_otp_user")
+                .email("existing_candidate@gmail.com")
+                .password("Password123!")
+                .confirmPassword("Password123!")
+                .build());
+
+        clearInvocations(emailService);
+
+        // Non-existent email must NOT trigger any email dispatch
+        mockMvc.perform(post("/forgot-password").param("email", "not_registered_user@gmail.com"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/verify-reset-code?email=not_registered_user%40gmail.com&requested=true&sent=false"));
+        verify(emailService, never()).sendPasswordResetEmailWithResult(eq("not_registered_user@gmail.com"), anyString(), anyString());
+
+        // Registered user email MUST dispatch password reset OTP to that user's Gmail account
+        mockMvc.perform(post("/forgot-password").param("email", "existing_candidate@gmail.com"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/verify-reset-code?email=existing_candidate%40gmail.com&requested=true&sent=true"));
+        verify(emailService, times(1)).sendPasswordResetEmailWithResult(eq("existing_candidate@gmail.com"), anyString(), eq("Gmail Verified Candidate"));
+
+        // Resending verification OTP by username resolves and sends to the registered user's Gmail account
+        mockMvc.perform(post("/resend-verification-otp").param("email", "gmail_otp_user"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/verify-email?email=gmail_otp_user&resend=true&sent=true"));
+        verify(emailService, times(1)).sendVerificationEmailWithResult(eq("existing_candidate@gmail.com"), anyString(), eq("Gmail Verified Candidate"));
+    }
 }

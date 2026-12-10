@@ -57,6 +57,9 @@ public class UserServiceImpl implements UserService {
     @Autowired(required = false)
     private SystemSettingService systemSettingService;
 
+    @Autowired(required = false)
+    private AiConversationRepository aiConversationRepository;
+
     public UserServiceImpl(UserRepository userRepository,
                            RoleRepository roleRepository,
                            StudentProgressRepository progressRepository,
@@ -278,12 +281,13 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional
     public EmailSendResult resendVerificationOtpWithResult(String email) {
-        if (email == null) {
+        if (email == null || email.trim().isEmpty()) {
             return EmailSendResult.failure(emailService.isMailConfigured(), "Email address is required.");
         }
-        String normalizedEmail = email.trim().toLowerCase();
+        String normalizedIdentifier = email.trim().toLowerCase();
 
-        Optional<User> optionalUser = userRepository.findByEmailIgnoreCase(normalizedEmail);
+        Optional<User> optionalUser = userRepository.findByEmailIgnoreCase(normalizedIdentifier)
+                .or(() -> userRepository.findByUsernameIgnoreCase(normalizedIdentifier));
         if (optionalUser.isEmpty()) {
             return EmailSendResult.failure(emailService.isMailConfigured(), "Pending account not found.");
         }
@@ -293,7 +297,8 @@ public class UserServiceImpl implements UserService {
             return EmailSendResult.failure(emailService.isMailConfigured(), "This account is already verified. Please sign in.");
         }
 
-        return otpService.resendOtpWithResult(normalizedEmail, TokenType.EMAIL_VERIFICATION, user.getFullName());
+        String targetEmail = user.getEmail() != null ? user.getEmail().trim().toLowerCase() : normalizedIdentifier;
+        return otpService.resendOtpWithResult(targetEmail, TokenType.EMAIL_VERIFICATION, user.getFullName());
     }
 
     @Override
@@ -505,6 +510,11 @@ public class UserServiceImpl implements UserService {
 
             // Delete question history
             userQuestionHistoryRepository.deleteByUserId(targetUserId);
+
+            // Delete AI assistant conversations belonging only to this student
+            if (aiConversationRepository != null) {
+                aiConversationRepository.deleteAll(aiConversationRepository.findByUserIdOrderByUpdatedAtDescIdDesc(targetUserId));
+            }
 
             // Clear role mappings
             targetUser.getRoles().clear();
