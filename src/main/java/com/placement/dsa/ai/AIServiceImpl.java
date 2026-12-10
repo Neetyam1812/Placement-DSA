@@ -6,8 +6,8 @@ import com.placement.dsa.entity.DailyProblem;
 import com.placement.dsa.entity.MockInterview;
 import com.placement.dsa.entity.MockInterviewQuestion;
 import com.placement.dsa.service.SystemSettingService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -21,19 +21,19 @@ public class AIServiceImpl implements AIService {
     private final DemoProvider demoProvider;
     private final GeminiProvider geminiProvider;
     private final OpenAIProvider openAIProvider;
+    private final SystemSettingService systemSettingService;
 
     @Value("${ai.provider:${AI_PROVIDER:demo}}")
     private String configuredProvider;
 
-    @Autowired(required = false)
-    private SystemSettingService systemSettingService;
-
     public AIServiceImpl(DemoProvider demoProvider,
-                          GeminiProvider geminiProvider,
-                          OpenAIProvider openAIProvider) {
+                         GeminiProvider geminiProvider,
+                         OpenAIProvider openAIProvider,
+                         @Nullable SystemSettingService systemSettingService) {
         this.demoProvider = demoProvider;
         this.geminiProvider = geminiProvider;
         this.openAIProvider = openAIProvider;
+        this.systemSettingService = systemSettingService;
     }
 
     private AIProvider getProvider() {

@@ -6,7 +6,6 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -49,16 +48,18 @@ public class AdminServiceImpl implements AdminService {
 
     private Map<String, Object> fetchPlatformStatisticsFromDb() {
         Map<String, Object> stats = new HashMap<>();
-        if (entityManager != null && !TransactionSynchronizationManager.isActualTransactionActive()) {
+        if (entityManager != null) {
             try {
-                Object[] row = (Object[]) entityManager.createNativeQuery(
+                Object[] row = entityManager.createQuery(
                         "SELECT " +
-                        "(SELECT COUNT(*) FROM users), " +
-                        "(SELECT COUNT(*) FROM daily_problems), " +
-                        "(SELECT COUNT(*) FROM submissions), " +
-                        "(SELECT COUNT(*) FROM academic_papers), " +
-                        "(SELECT COUNT(*) FROM companies), " +
-                        "(SELECT COUNT(*) FROM aptitude_questions)"
+                        "COUNT(u.id), " +
+                        "(SELECT COUNT(p.id) FROM DailyProblem p), " +
+                        "(SELECT COUNT(s.id) FROM Submission s), " +
+                        "(SELECT COUNT(ap.id) FROM AcademicPaper ap), " +
+                        "(SELECT COUNT(c.id) FROM Company c), " +
+                        "(SELECT COUNT(aq.id) FROM AptitudeQuestion aq) " +
+                        "FROM User u",
+                        Object[].class
                 ).getSingleResult();
                 if (row != null && row.length >= 6) {
                     stats.put("totalStudents", ((Number) row[0]).longValue());
@@ -72,7 +73,7 @@ public class AdminServiceImpl implements AdminService {
                     return Map.copyOf(stats);
                 }
             } catch (Exception ignored) {
-                // Fall back to repository counts if native scalar subquery fails in an unexpected dialect
+                // Fall back to repository counts if single-query aggregate is unsupported
             }
         }
         stats.put("totalStudents", userRepository.count());

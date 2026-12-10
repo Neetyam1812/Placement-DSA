@@ -4,11 +4,9 @@ import com.placement.dsa.entity.AptitudeQuestion;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-import org.springframework.stereotype.Repository;
 
 import java.util.List;
 
-@Repository
 public interface AptitudeQuestionRepository extends JpaRepository<AptitudeQuestion, Long> {
     List<AptitudeQuestion> findByCompanyId(Long companyId);
     List<AptitudeQuestion> findByCategory(String category);
@@ -34,10 +32,18 @@ public interface AptitudeQuestionRepository extends JpaRepository<AptitudeQuesti
     @Query("SELECT a FROM AptitudeQuestion a WHERE a.id NOT IN :excludedIds")
     List<AptitudeQuestion> findAllByIdNotIn(@Param("excludedIds") List<Long> excludedIds);
 
-    @Query(value = "SELECT * FROM aptitude_questions ORDER BY RANDOM() LIMIT :limit", nativeQuery = true)
-    List<AptitudeQuestion> findRandomQuestions(@Param("limit") int limit);
+    default List<AptitudeQuestion> findRandomQuestions(int limit) {
+        List<AptitudeQuestion> all = new java.util.ArrayList<>(findAll());
+        java.util.Collections.shuffle(all);
+        int safeLimit = Math.max(0, Math.min(limit, all.size()));
+        return all.subList(0, safeLimit);
+    }
 
-    @Query(value = "SELECT * FROM aptitude_questions WHERE category = :category ORDER BY RANDOM() LIMIT :limit", nativeQuery = true)
-    List<AptitudeQuestion> findRandomQuestionsByCategory(@Param("category") String category, @Param("limit") int limit);
+    default List<AptitudeQuestion> findRandomQuestionsByCategory(String category, int limit) {
+        List<AptitudeQuestion> matching = new java.util.ArrayList<>(findByCategory(category));
+        java.util.Collections.shuffle(matching);
+        int safeLimit = Math.max(0, Math.min(limit, matching.size()));
+        return matching.subList(0, safeLimit);
+    }
 }
     

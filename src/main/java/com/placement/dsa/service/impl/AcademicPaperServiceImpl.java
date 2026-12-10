@@ -7,8 +7,8 @@ import com.placement.dsa.dto.*;
 import com.placement.dsa.entity.*;
 import com.placement.dsa.repository.*;
 import com.placement.dsa.service.AcademicPaperService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,23 +26,23 @@ public class AcademicPaperServiceImpl implements AcademicPaperService {
     private final CitationReferenceRepository citationRepository;
     private final AIService aiService;
     private final com.placement.dsa.service.ActivityService activityService;
+    private final ApplicationEventPublisher eventPublisher;
     private final ObjectMapper objectMapper = new ObjectMapper();
-
-    @Autowired(required = false)
-    private ApplicationEventPublisher eventPublisher;
 
     public AcademicPaperServiceImpl(AcademicPaperRepository paperRepository,
                                     PaperQuestionRepository questionRepository,
                                     PaperGenerationRequestRepository requestRepository,
                                     CitationReferenceRepository citationRepository,
                                     AIService aiService,
-                                    com.placement.dsa.service.ActivityService activityService) {
+                                    com.placement.dsa.service.ActivityService activityService,
+                                    @Nullable ApplicationEventPublisher eventPublisher) {
         this.paperRepository = paperRepository;
         this.questionRepository = questionRepository;
         this.requestRepository = requestRepository;
         this.citationRepository = citationRepository;
         this.aiService = aiService;
         this.activityService = activityService;
+        this.eventPublisher = eventPublisher;
     }
 
     @Override

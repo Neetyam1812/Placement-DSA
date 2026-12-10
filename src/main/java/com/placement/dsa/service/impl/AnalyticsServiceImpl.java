@@ -4,9 +4,9 @@ import com.placement.dsa.dto.ProgressSummaryDto;
 import com.placement.dsa.entity.*;
 import com.placement.dsa.repository.*;
 import com.placement.dsa.service.AnalyticsService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.event.EventListener;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,27 +27,27 @@ public class AnalyticsServiceImpl implements AnalyticsService {
     private final AcademicPaperRepository paperRepository;
     private final MockInterviewRepository mockInterviewRepository;
     private final UserRepository userRepository;
+    private final PlatformTransactionManager transactionManager;
 
     @Value("${app.cache.ttl-ms:45000}")
     private long cacheTtlMs = 45_000L;
 
     private final ConcurrentHashMap<Long, TtlCache<ProgressSummaryDto>> progressCache = new ConcurrentHashMap<>();
 
-    @Autowired(required = false)
-    private PlatformTransactionManager transactionManager;
-
     public AnalyticsServiceImpl(StudentProgressRepository progressRepository,
                                 SubmissionRepository submissionRepository,
                                 AptitudeResultRepository aptitudeResultRepository,
                                 AcademicPaperRepository paperRepository,
                                 MockInterviewRepository mockInterviewRepository,
-                                UserRepository userRepository) {
+                                UserRepository userRepository,
+                                @Nullable PlatformTransactionManager transactionManager) {
         this.progressRepository = progressRepository;
         this.submissionRepository = submissionRepository;
         this.aptitudeResultRepository = aptitudeResultRepository;
         this.paperRepository = paperRepository;
         this.mockInterviewRepository = mockInterviewRepository;
         this.userRepository = userRepository;
+        this.transactionManager = transactionManager;
     }
 
     @EventListener

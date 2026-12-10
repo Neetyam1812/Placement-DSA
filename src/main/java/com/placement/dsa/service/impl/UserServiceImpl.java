@@ -19,7 +19,7 @@ import com.placement.dsa.service.SystemSettingService;
 import com.placement.dsa.service.UserService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.lang.Nullable;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -53,12 +53,8 @@ public class UserServiceImpl implements UserService {
     private final AcademicPaperRepository academicPaperRepository;
     private final UserBadgeRepository userBadgeRepository;
     private final UserQuestionHistoryRepository userQuestionHistoryRepository;
-
-    @Autowired(required = false)
-    private SystemSettingService systemSettingService;
-
-    @Autowired(required = false)
-    private AiConversationRepository aiConversationRepository;
+    private final SystemSettingService systemSettingService;
+    private final AiConversationRepository aiConversationRepository;
 
     public UserServiceImpl(UserRepository userRepository,
                            RoleRepository roleRepository,
@@ -76,7 +72,9 @@ public class UserServiceImpl implements UserService {
                            PaperGenerationRequestRepository paperGenerationRequestRepository,
                            AcademicPaperRepository academicPaperRepository,
                            UserBadgeRepository userBadgeRepository,
-                           UserQuestionHistoryRepository userQuestionHistoryRepository) {
+                           UserQuestionHistoryRepository userQuestionHistoryRepository,
+                           @Nullable SystemSettingService systemSettingService,
+                           @Nullable AiConversationRepository aiConversationRepository) {
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
         this.progressRepository = progressRepository;
@@ -94,6 +92,8 @@ public class UserServiceImpl implements UserService {
         this.academicPaperRepository = academicPaperRepository;
         this.userBadgeRepository = userBadgeRepository;
         this.userQuestionHistoryRepository = userQuestionHistoryRepository;
+        this.systemSettingService = systemSettingService;
+        this.aiConversationRepository = aiConversationRepository;
     }
 
     @Override

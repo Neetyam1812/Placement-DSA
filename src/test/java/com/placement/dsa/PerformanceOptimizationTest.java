@@ -63,6 +63,7 @@ class PerformanceOptimizationTest {
         Map<String, Object> stats = adminService.getPlatformStatistics();
         assertThat(stats).containsKeys("totalStudents", "totalProblems", "totalSubmissions",
                 "totalPapers", "totalCompanies", "totalAptitudeQuestions");
+        assertThat((Long) stats.get("totalStudents")).isEqualTo(userRepository.count());
         assertThat((Long) stats.get("totalProblems")).isEqualTo(problemService.getAllProblems().size());
         assertThat((Long) stats.get("totalAptitudeQuestions")).isEqualTo(aptitudeService.countAllQuestions());
 

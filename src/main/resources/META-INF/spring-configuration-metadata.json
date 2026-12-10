@@ -1,0 +1,163 @@
+{
+  "groups": [
+    {
+      "name": "ai",
+      "description": "AI provider and model configuration properties."
+    },
+    {
+      "name": "app.assistant",
+      "description": "AI Chatbot and Smart Summarizer runtime configuration."
+    },
+    {
+      "name": "app.cache",
+      "description": "In-memory TTL catalog cache configuration."
+    },
+    {
+      "name": "app.db",
+      "description": "Database initialization and schema configuration."
+    },
+    {
+      "name": "app.mail",
+      "description": "Transactional email and OTP delivery configuration."
+    }
+  ],
+  "properties": [
+    {
+      "name": "ai.api.key",
+      "type": "java.lang.String",
+      "description": "Shared API key for configured external AI providers.",
+      "defaultValue": ""
+    },
+    {
+      "name": "ai.provider",
+      "type": "java.lang.String",
+      "description": "Active AI provider selection (fallback, demo, gemini, openai).",
+      "defaultValue": "fallback"
+    },
+    {
+      "name": "ai.gemini.model",
+      "type": "java.lang.String",
+      "description": "Default Google Gemini model identifier for AI service features.",
+      "defaultValue": "gemini-1.5-flash"
+    },
+    {
+      "name": "ai.openai.model",
+      "type": "java.lang.String",
+      "description": "Default OpenAI model identifier for AI service features.",
+      "defaultValue": "gpt-4o-mini"
+    },
+    {
+      "name": "gemini.api.key",
+      "type": "java.lang.String",
+      "description": "Google Gemini API key override.",
+      "defaultValue": ""
+    },
+    {
+      "name": "openai.api.key",
+      "type": "java.lang.String",
+      "description": "OpenAI API key override.",
+      "defaultValue": ""
+    },
+    {
+      "name": "app.assistant.allow-env",
+      "type": "java.lang.Boolean",
+      "description": "Whether the AI assistant resolves API keys from OS environment variables.",
+      "defaultValue": true
+    },
+    {
+      "name": "app.assistant.allow-dotenv",
+      "type": "java.lang.Boolean",
+      "description": "Whether the AI assistant resolves API keys from a local .env file.",
+      "defaultValue": true
+    },
+    {
+      "name": "app.assistant.gemini.api-key",
+      "type": "java.lang.String",
+      "description": "Explicit Gemini API key for the AI Chatbot and Smart Summarizer.",
+      "defaultValue": ""
+    },
+    {
+      "name": "app.assistant.gemini.api-url",
+      "type": "java.lang.String",
+      "description": "Base URL for the Gemini GenerateContent API.",
+      "defaultValue": "https://generativelanguage.googleapis.com/v1beta/models"
+    },
+    {
+      "name": "app.assistant.gemini.model",
+      "type": "java.lang.String",
+      "description": "Primary Gemini model identifier for the AI Chatbot and Smart Summarizer."
+    },
+    {
+      "name": "app.cache.ttl-ms",
+      "type": "java.lang.Long",
+      "description": "Time-to-live in milliseconds for read-mostly catalog and summary caches (0 disables caching).",
+      "defaultValue": 45000
+    },
+    {
+      "name": "app.db.schema",
+      "type": "java.lang.String",
+      "description": "PostgreSQL schema name ensured before Hibernate DDL initialization.",
+      "defaultValue": "placement_dsa"
+    },
+    {
+      "name": "app.db.allow-dotenv",
+      "type": "java.lang.Boolean",
+      "description": "Whether DatabaseUrlEnvironmentPostProcessor may read database settings from .env.",
+      "defaultValue": true
+    },
+    {
+      "name": "app.mail.provider",
+      "type": "java.lang.String",
+      "description": "Preferred outbound mail transport (auto, brevo, resend, gmail).",
+      "defaultValue": "auto"
+    },
+    {
+      "name": "app.mail.from",
+      "type": "java.lang.String",
+      "description": "Sender email address for HTTP email APIs and SMTP.",
+      "defaultValue": ""
+    },
+    {
+      "name": "app.mail.from-name",
+      "type": "java.lang.String",
+      "description": "Display name shown on outgoing platform emails.",
+      "defaultValue": "Placement DSA"
+    },
+    {
+      "name": "app.mail.brevo.api-key",
+      "type": "java.lang.String",
+      "description": "Brevo v3 transactional email API key.",
+      "defaultValue": ""
+    },
+    {
+      "name": "app.mail.brevo.api-url",
+      "type": "java.lang.String",
+      "description": "Brevo v3 transactional email endpoint URL.",
+      "defaultValue": "https://api.brevo.com/v3/smtp/email"
+    },
+    {
+      "name": "app.mail.resend.api-key",
+      "type": "java.lang.String",
+      "description": "Resend transactional email API key.",
+      "defaultValue": ""
+    },
+    {
+      "name": "app.mail.resend.api-url",
+      "type": "java.lang.String",
+      "description": "Resend transactional email endpoint URL.",
+      "defaultValue": "https://api.resend.com/emails"
+    },
+    {
+      "name": "app.mail.allow-env",
+      "type": "java.lang.Boolean",
+      "description": "Whether EmailServiceImpl may resolve mail credentials from OS environment variables.",
+      "defaultValue": true
+    },
+    {
+      "name": "app.mail.allow-dotenv",
+      "type": "java.lang.Boolean",
+      "description": "Whether EmailServiceImpl may resolve mail credentials from a local .env file.",
+      "defaultValue": true
+    }
+  ]
+}

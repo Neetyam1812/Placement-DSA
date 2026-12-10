@@ -4,9 +4,9 @@ import com.placement.dsa.dto.UserActivityDto;
 import com.placement.dsa.entity.*;
 import com.placement.dsa.repository.*;
 import com.placement.dsa.service.ActivityService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,28 +27,28 @@ public class ActivityServiceImpl implements ActivityService {
     private final UserRepository userRepository;
     private final SubmissionRepository submissionRepository;
     private final AcademicPaperRepository paperRepository;
+    private final ApplicationEventPublisher eventPublisher;
+    private final PlatformTransactionManager transactionManager;
 
     @Value("${app.cache.ttl-ms:45000}")
     private long cacheTtlMs = 45_000L;
 
     private final ConcurrentHashMap<Long, TtlCache<List<UserActivityDto>>> activitiesCache = new ConcurrentHashMap<>();
 
-    @Autowired(required = false)
-    private ApplicationEventPublisher eventPublisher;
-
-    @Autowired(required = false)
-    private PlatformTransactionManager transactionManager;
-
     private static final DateTimeFormatter TIME_FORMATTER = DateTimeFormatter.ofPattern("MMM dd, yyyy HH:mm");
 
     public ActivityServiceImpl(UserActivityRepository activityRepository,
                                UserRepository userRepository,
                                SubmissionRepository submissionRepository,
-                               AcademicPaperRepository paperRepository) {
+                               AcademicPaperRepository paperRepository,
+                               @Nullable ApplicationEventPublisher eventPublisher,
+                               @Nullable PlatformTransactionManager transactionManager) {
         this.activityRepository = activityRepository;
         this.userRepository = userRepository;
         this.submissionRepository = submissionRepository;
         this.paperRepository = paperRepository;
+        this.eventPublisher = eventPublisher;
+        this.transactionManager = transactionManager;
     }
 
     @Override

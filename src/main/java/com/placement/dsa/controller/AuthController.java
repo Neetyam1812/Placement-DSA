@@ -10,7 +10,7 @@ import com.placement.dsa.service.OtpValidationResult;
 import com.placement.dsa.service.SystemSettingService;
 import com.placement.dsa.service.UserService;
 import jakarta.validation.Valid;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -29,14 +29,16 @@ public class AuthController {
     private final UserService userService;
     private final OtpService otpService;
     private final EmailService emailService;
+    private final SystemSettingService systemSettingService;
 
-    @Autowired(required = false)
-    private SystemSettingService systemSettingService;
-
-    public AuthController(UserService userService, OtpService otpService, EmailService emailService) {
+    public AuthController(UserService userService,
+                          OtpService otpService,
+                          EmailService emailService,
+                          @Nullable SystemSettingService systemSettingService) {
         this.userService = userService;
         this.otpService = otpService;
         this.emailService = emailService;
+        this.systemSettingService = systemSettingService;
     }
 
     @GetMapping("/login")
