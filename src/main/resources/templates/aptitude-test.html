@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Aptitude Assessment Examination')}"></head>
+<body>
+
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<style>
+    .exam-wrapper {
+        min-height: calc(100vh - 120px);
+    }
+    .question-nav-btn {
+        width: 44px;
+        height: 44px;
+        font-weight: 700;
+        border-radius: 10px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        border: 2px solid #dee2e6;
+        background: #f8f9fa;
+        color: #495057;
+    }
+    .question-nav-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    .q-active {
+        border-color: #0d6efd !important;
+        box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.25) !important;
+    }
+    .q-answered {
+        background-color: #198754 !important;
+        color: #ffffff !important;
+        border-color: #198754 !important;
+    }
+    .q-not-answered {
+        background-color: #dc3545 !important;
+        color: #ffffff !important;
+        border-color: #dc3545 !important;
+    }
+    .q-marked {
+        background-color: #6f42c1 !important;
+        color: #ffffff !important;
+        border-color: #6f42c1 !important;
+    }
+    .q-answered-marked {
+        background: linear-gradient(135deg, #198754 50%, #6f42c1 50%) !important;
+        color: #ffffff !important;
+        border-color: #6f42c1 !important;
+    }
+    .option-card {
+        cursor: pointer;
+        transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, color 0.18s ease;
+        border: 2px solid rgba(148, 163, 184, 0.35) !important;
+        background-color: #0F172A !important;
+        color: #F8FAFC !important;
+        outline: none;
+    }
+    .option-card .opt-key-pill {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        font-weight: 700;
+        background-color: rgba(59, 130, 246, 0.2) !important;
+        color: #93C5FD !important;
+        border: 1px solid rgba(96, 165, 250, 0.45);
+        transition: all 0.18s ease;
+    }
+    .option-card .opt-text-label {
+        color: #F8FAFC !important;
+        font-weight: 500;
+    }
+    .option-card .form-check-input {
+        background-color: #0F172A;
+        border: 2px solid #94A3B8;
+        cursor: pointer;
+    }
+    .option-card:hover {
+        border-color: #60A5FA !important;
+        background-color: #1E3A8A !important;
+        color: #FFFFFF !important;
+    }
+    .option-card:hover .opt-key-pill {
+        background-color: #2563EB !important;
+        color: #FFFFFF !important;
+        border-color: #93C5FD;
+    }
+    .option-card:hover .opt-text-label {
+        color: #FFFFFF !important;
+    }
+    .option-card.selected {
+        border-color: #60A5FA !important;
+        background: linear-gradient(135deg, #1D4ED8 0%, #4338CA 100%) !important;
+        color: #FFFFFF !important;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.35);
+    }
+    .option-card.selected .opt-key-pill {
+        background-color: #FFFFFF !important;
+        color: #1E3A8A !important;
+        border-color: #FFFFFF !important;
+    }
+    .option-card.selected .opt-text-label {
+        color: #FFFFFF !important;
+        font-weight: 600;
+    }
+    .option-card.selected .form-check-input:checked {
+        background-color: #FFFFFF !important;
+        border-color: #FFFFFF !important;
+    }
+    .option-card:focus-visible,
+    .option-card:focus-within {
+        outline: 3px solid #60A5FA !important;
+        outline-offset: 2px;
+        border-color: #93C5FD !important;
+    }
+    .option-card.disabled,
+    .option-card[aria-disabled="true"] {
+        opacity: 0.6;
+        cursor: not-allowed;
+        pointer-events: none;
+        background-color: #1E293B !important;
+        color: #94A3B8 !important;
+    }
+    .timer-badge {
+        font-variant-numeric: tabular-nums;
+        font-size: 1.25rem;
+        font-weight: 800;
+        letter-spacing: 0.05em;
+    }
+</style>
+
+<div class="container-fluid max-w-1200 py-3 exam-wrapper">
+    <!-- Top Examination Header Bar -->
+    <div class="card p-3 border shadow-sm rounded-4 mb-3 bg-white sticky-top" style="top: 72px; z-index: 1020;">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+                <div class="d-flex align-items-center gap-2">
+                    <h5 class="fw-bold mb-0 text-dark" id="examCategoryDisplay" th:text="${exam.category}">Quantitative Aptitude</h5>
+                    <span class="badge bg-primary bg-opacity-10 text-primary border border-primary px-2" th:text="${exam.difficulty}">Medium</span>
+                    <span class="badge bg-light text-dark border">10 Questions</span>
+                </div>
+                <div class="text-muted small mt-1">
+                    Marking Scheme: <strong>+1.0</strong> for Correct, <strong>0.0</strong> for Incorrect / Unanswered
+                </div>
+            </div>
+
+            <!-- Timer and Top Submit Button -->
+            <div class="d-flex align-items-center gap-3">
+                <div class="timer-container d-flex align-items-center gap-2 bg-light px-3 py-1 rounded-pill border">
+                    <i class="bi bi-clock-history text-danger fs-5"></i>
+                    <span class="text-muted small fw-semibold">Time Remaining:</span>
+                    <span id="examTimerDisplay" class="text-danger timer-badge">15:00</span>
+                </div>
+                <button type="button" class="btn btn-brand-primary btn-sm px-3" onclick="confirmSubmitExam()">
+                    <i class="bi bi-send-check me-1"></i> Submit Examination
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Examination Workspace: Left Question Area, Right Palette -->
+    <div class="row g-4">
+        <!-- Left: Question Display Stage (8 cols) -->
+        <div class="col-lg-8">
+            <div class="card p-4 border shadow-sm rounded-4 bg-white h-100 d-flex flex-column" id="questionCard">
+                <!-- Question Header -->
+                <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge bg-dark text-white fs-6 px-3 py-2 rounded-3" id="currentQNumberBadge">Question 1 of 10</span>
+                        <span class="badge bg-light text-secondary border px-2 py-1" id="currentQSubTopic">Sub-Topic</span>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline-purple" id="markReviewBtn" onclick="toggleMarkForReview()">
+                        <i class="bi bi-flag me-1"></i> <span id="markReviewBtnText">Mark for Review</span>
+                    </button>
+                </div>
+
+                <!-- Question Text -->
+                <div class="mb-4">
+                    <h5 class="fw-semibold text-dark lh-base" id="questionTextDisplay" style="white-space: pre-line;">
+                        Loading question statement...
+                    </h5>
+                </div>
+
+                <!-- Options List (Accessible High-Contrast Radio Cards with Keyboard Support) -->
+                <div class="d-flex flex-column gap-3 mb-4" id="optionsContainer" role="radiogroup" aria-label="Answer Options">
+                    <!-- Option A -->
+                    <div class="option-card p-3 rounded-3 d-flex align-items-center gap-3"
+                         role="radio" tabindex="0" aria-checked="false"
+                         onclick="selectOption('A')" onkeydown="handleOptionKeydown(event, 'A')" id="optCardA">
+                        <div class="form-check m-0">
+                            <input class="form-check-input" type="radio" name="optRadio" id="radioA" value="A" tabindex="-1">
+                        </div>
+                        <div class="flex-grow-1 d-flex align-items-center gap-2">
+                            <span class="opt-key-pill">A</span>
+                            <span class="opt-text-label" id="optTextA">Option A Text</span>
+                        </div>
+                    </div>
+
+                    <!-- Option B -->
+                    <div class="option-card p-3 rounded-3 d-flex align-items-center gap-3"
+                         role="radio" tabindex="0" aria-checked="false"
+                         onclick="selectOption('B')" onkeydown="handleOptionKeydown(event, 'B')" id="optCardB">
+                        <div class="form-check m-0">
+                            <input class="form-check-input" type="radio" name="optRadio" id="radioB" value="B" tabindex="-1">
+                        </div>
+                        <div class="flex-grow-1 d-flex align-items-center gap-2">
+                            <span class="opt-key-pill">B</span>
+                            <span class="opt-text-label" id="optTextB">Option B Text</span>
+                        </div>
+                    </div>
+
+                    <!-- Option C -->
+                    <div class="option-card p-3 rounded-3 d-flex align-items-center gap-3"
+                         role="radio" tabindex="0" aria-checked="false"
+                         onclick="selectOption('C')" onkeydown="handleOptionKeydown(event, 'C')" id="optCardC">
+                        <div class="form-check m-0">
+                            <input class="form-check-input" type="radio" name="optRadio" id="radioC" value="C" tabindex="-1">
+                        </div>
+                        <div class="flex-grow-1 d-flex align-items-center gap-2">
+                            <span class="opt-key-pill">C</span>
+                            <span class="opt-text-label" id="optTextC">Option C Text</span>
+                        </div>
+                    </div>
+
+                    <!-- Option D -->
+                    <div class="option-card p-3 rounded-3 d-flex align-items-center gap-3"
+                         role="radio" tabindex="0" aria-checked="false"
+                         onclick="selectOption('D')" onkeydown="handleOptionKeydown(event, 'D')" id="optCardD">
+                        <div class="form-check m-0">
+                            <input class="form-check-input" type="radio" name="optRadio" id="radioD" value="D" tabindex="-1">
+                        </div>
+                        <div class="flex-grow-1 d-flex align-items-center gap-2">
+                            <span class="opt-key-pill">D</span>
+                            <span class="opt-text-label" id="optTextD">Option D Text</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bottom Navigation Buttons -->
+                <div class="d-flex justify-content-between align-items-center mt-auto pt-3 border-top">
+                    <div>
+                        <button type="button" class="btn btn-outline-secondary" id="prevQBtn" onclick="navigateQuestion(-1)">
+                            <i class="bi bi-arrow-left me-1"></i> Previous
+                        </button>
+                        <button type="button" class="btn btn-link text-muted text-decoration-none btn-sm ms-2" onclick="clearOption()">
+                            <i class="bi bi-x-circle me-1"></i> Clear Response
+                        </button>
+                    </div>
+                    <div>
+                        <button type="button" class="btn btn-brand-primary px-4" id="nextQBtn" onclick="navigateQuestion(1)">
+                            Next <i class="bi bi-arrow-right ms-1"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Question Palette & Progress (4 cols) -->
+        <div class="col-lg-4">
+            <div class="card p-4 border shadow-sm rounded-4 bg-white sticky-top" style="top: 145px;">
+                <h6 class="fw-bold text-dark mb-3">
+                    <i class="bi bi-grid-3x3-gap-fill text-primary me-2"></i>Question Palette
+                </h6>
+
+                <!-- 1 to 10 Grid -->
+                <div class="d-flex flex-wrap gap-2 justify-content-between mb-4" id="paletteGrid">
+                    <!-- Buttons 1 to 10 generated dynamically -->
+                </div>
+
+                <!-- Legend -->
+                <div class="p-3 bg-light rounded-3 border mb-3 small">
+                    <div class="fw-semibold text-dark mb-2">Status Legend</div>
+                    <div class="row g-2">
+                        <div class="col-6 d-flex align-items-center gap-2">
+                            <span class="question-nav-btn q-answered" style="width:22px;height:22px;font-size:11px;">A</span>
+                            <span>Answered</span>
+                        </div>
+                        <div class="col-6 d-flex align-items-center gap-2">
+                            <span class="question-nav-btn q-not-answered" style="width:22px;height:22px;font-size:11px;">NA</span>
+                            <span>Not Answered</span>
+                        </div>
+                        <div class="col-6 d-flex align-items-center gap-2">
+                            <span class="question-nav-btn q-marked" style="width:22px;height:22px;font-size:11px;">M</span>
+                            <span>Marked Review</span>
+                        </div>
+                        <div class="col-6 d-flex align-items-center gap-2">
+                            <span class="question-nav-btn" style="width:22px;height:22px;font-size:11px;">NV</span>
+                            <span>Not Visited</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Live Summary Statistics -->
+                <div class="d-flex justify-content-between text-muted small mb-3 px-1">
+                    <span>Answered: <strong class="text-success" id="statAnswered">0</strong></span>
+                    <span>Unanswered: <strong class="text-danger" id="statUnanswered">10</strong></span>
+                    <span>Marked: <strong class="text-purple" id="statMarked" style="color:#6f42c1;">0</strong></span>
+                </div>
+
+                <!-- Final Submit Assessment Button -->
+                <button type="button" class="btn btn-success w-100 py-2 fw-bold" onclick="confirmSubmitExam()">
+                    <i class="bi bi-check2-circle me-1"></i> Submit Examination
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Submission Confirmation Modal -->
+<div class="modal fade" id="submitConfirmModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header border-bottom py-3">
+                <h5 class="modal-title fw-bold text-dark">
+                    <i class="bi bi-question-circle-fill text-primary me-2"></i>Confirm Final Submission
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4 text-center">
+                <p class="text-muted mb-4">Are you ready to submit your assessment? Here is your current question summary:</p>
+                <div class="row g-3 mb-4">
+                    <div class="col-4">
+                        <div class="p-3 bg-success bg-opacity-10 border border-success rounded-3">
+                            <div class="text-muted small">Answered</div>
+                            <h3 class="fw-bold text-success mb-0" id="modalAnsweredCount">0</h3>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="p-3 bg-danger bg-opacity-10 border border-danger rounded-3">
+                            <div class="text-muted small">Unanswered</div>
+                            <h3 class="fw-bold text-danger mb-0" id="modalUnansweredCount">10</h3>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="p-3 bg-purple bg-opacity-10 border rounded-3" style="background:#f3e8ff; border-color:#d8b4fe !important;">
+                            <div class="text-muted small">Marked</div>
+                            <h3 class="fw-bold mb-0" style="color:#6f42c1;" id="modalMarkedCount">0</h3>
+                        </div>
+                    </div>
+                </div>
+                <p class="small text-muted mb-0">Once submitted, results and detailed question explanations will be calculated on the backend.</p>
+            </div>
+            <div class="modal-footer border-top py-3 justify-content-center">
+                <button type="button" class="btn btn-outline-secondary px-4" data-bs-dismiss="modal">Resume Test</button>
+                <button type="button" class="btn btn-success px-4" id="modalConfirmBtn" onclick="executeFinalSubmission()">
+                    Yes, Submit Test Now
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+
+<!-- Examination Controller Script -->
+<script th:inline="javascript">
+(function() {
+    const examId = /*[[${exam.id}]]*/ 1;
+    let questionsData = [];
+    let currentIndex = 0;
+    const userAnswers = {}; // questionId -> "A"|"B"|"C"|"D"
+    const markedForReview = new Set(); // set of questionIds
+    const visitedQuestions = new Set(); // set of questionIds
+    let timeRemainingSeconds = 900; // default 15 mins (900s)
+    let timeElapsedSeconds = 0;
+    let timerInterval = null;
+    let isSubmitting = false;
+
+    // Load Exam Data from Backend API
+    async function initExam() {
+        try {
+            const resp = await fetch(`/api/aptitude/exam/${examId}`);
+            if (!resp.ok) throw new Error('Failed to load examination state');
+            const data = await resp.json();
+
+            questionsData = data.questions || [];
+            if (data.remainingSeconds !== undefined && data.remainingSeconds !== null) {
+                timeRemainingSeconds = Number(data.remainingSeconds);
+            }
+
+            // Restore any saved progress
+            if (data.savedAnswers && typeof data.savedAnswers === 'string') {
+                try {
+                    const parsed = JSON.parse(data.savedAnswers);
+                    Object.assign(userAnswers, parsed);
+                } catch(e) {}
+            }
+
+            renderPalette();
+            startTimer();
+            displayQuestion(0);
+        } catch(err) {
+            console.error('Exam initialization error:', err);
+            window.showToast?.('Error', 'Unable to initialize examination: ' + err.message, 'error');
+        }
+    }
+
+    // Timer Logic
+    function startTimer() {
+        updateTimerDisplay();
+        timerInterval = setInterval(() => {
+            timeRemainingSeconds--;
+            timeElapsedSeconds++;
+            updateTimerDisplay();
+
+            if (timeRemainingSeconds <= 0) {
+                clearInterval(timerInterval);
+                timeRemainingSeconds = 0;
+                window.showToast?.('Time Expired', 'Time limit reached. Submitting your examination automatically...', 'warning');
+                setTimeout(() => {
+                    executeFinalSubmission();
+                }, 1000);
+            }
+        }, 1000);
+    }
+
+    function updateTimerDisplay() {
+        const timerElem = document.getElementById('examTimerDisplay');
+        if (!timerElem) return;
+        const mins = Math.floor(timeRemainingSeconds / 60);
+        const secs = timeRemainingSeconds % 60;
+        timerElem.innerText = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        if (timeRemainingSeconds < 120) {
+            timerElem.classList.add('text-danger', 'fw-bold');
+        }
+    }
+
+    // Palette Rendering
+    function renderPalette() {
+        const grid = document.getElementById('paletteGrid');
+        if (!grid) return;
+        grid.innerHTML = '';
+
+        for (let i = 0; i < questionsData.length; i++) {
+            const q = questionsData[i];
+            const btn = document.createElement('div');
+            btn.className = 'question-nav-btn';
+            btn.id = `palette-btn-${i}`;
+            btn.innerText = (i + 1);
+            btn.onclick = () => displayQuestion(i);
+            grid.appendChild(btn);
+        }
+        updatePaletteState();
+    }
+
+    function updatePaletteState() {
+        let answered = 0;
+        let marked = 0;
+
+        for (let i = 0; i < questionsData.length; i++) {
+            const q = questionsData[i];
+            const btn = document.getElementById(`palette-btn-${i}`);
+            if (!btn) continue;
+
+            const isCurrent = (i === currentIndex);
+            const hasAnswer = (userAnswers[q.questionId] !== undefined && userAnswers[q.questionId] !== null);
+            const isMarked = markedForReview.has(q.questionId);
+            const isVisited = visitedQuestions.has(q.questionId);
+
+            if (hasAnswer) answered++;
+            if (isMarked) marked++;
+
+            btn.className = 'question-nav-btn';
+            if (isCurrent) btn.classList.add('q-active');
+
+            if (hasAnswer && isMarked) {
+                btn.classList.add('q-answered-marked');
+            } else if (isMarked) {
+                btn.classList.add('q-marked');
+            } else if (hasAnswer) {
+                btn.classList.add('q-answered');
+            } else if (isVisited) {
+                btn.classList.add('q-not-answered');
+            }
+        }
+
+        const unanswered = questionsData.length - answered;
+        document.getElementById('statAnswered').innerText = answered;
+        document.getElementById('statUnanswered').innerText = unanswered;
+        document.getElementById('statMarked').innerText = marked;
+    }
+
+    // Display Current Question
+    window.displayQuestion = function(index) {
+        if (index < 0 || index >= questionsData.length) return;
+        currentIndex = index;
+        const q = questionsData[index];
+        visitedQuestions.add(q.questionId);
+
+        document.getElementById('currentQNumberBadge').innerText = `Question ${index + 1} of ${questionsData.length}`;
+        document.getElementById('currentQSubTopic').innerText = `${q.category} • ${q.subTopic || 'Aptitude'}`;
+        document.getElementById('questionTextDisplay').innerText = q.question;
+
+        document.getElementById('optTextA').innerText = q.optionA;
+        document.getElementById('optTextB').innerText = q.optionB;
+        document.getElementById('optTextC').innerText = q.optionC;
+        document.getElementById('optTextD').innerText = q.optionD;
+
+        // Restore selected option & ARIA state
+        const currentAns = userAnswers[q.questionId];
+        ['A', 'B', 'C', 'D'].forEach(opt => {
+            const card = document.getElementById(`optCard${opt}`);
+            const radio = document.getElementById(`radio${opt}`);
+            const isSel = (currentAns === opt);
+            if (card) {
+                card.classList.toggle('selected', isSel);
+                card.setAttribute('aria-checked', isSel ? 'true' : 'false');
+            }
+            if (radio) radio.checked = isSel;
+        });
+
+        // Mark for review button state
+        const isMarked = markedForReview.has(q.questionId);
+        const reviewBtn = document.getElementById('markReviewBtn');
+        const reviewText = document.getElementById('markReviewBtnText');
+        if (isMarked) {
+            reviewBtn.className = 'btn btn-sm btn-purple';
+            reviewText.innerText = 'Unmark Review';
+        } else {
+            reviewBtn.className = 'btn btn-sm btn-outline-purple';
+            reviewText.innerText = 'Mark for Review';
+        }
+
+        // Navigation buttons state
+        document.getElementById('prevQBtn').disabled = (index === 0);
+        const nextBtn = document.getElementById('nextQBtn');
+        if (index === questionsData.length - 1) {
+            nextBtn.innerHTML = '<i class="bi bi-check2-circle me-1"></i> Review & Submit';
+            nextBtn.className = 'btn btn-success px-4';
+            nextBtn.onclick = confirmSubmitExam;
+        } else {
+            nextBtn.innerHTML = 'Next <i class="bi bi-arrow-right ms-1"></i>';
+            nextBtn.className = 'btn btn-brand-primary px-4';
+            nextBtn.onclick = () => navigateQuestion(1);
+        }
+
+        updatePaletteState();
+    };
+
+    window.selectOption = function(option) {
+        const q = questionsData[currentIndex];
+        if (!q || isSubmitting) return;
+        userAnswers[q.questionId] = option;
+        displayQuestion(currentIndex);
+    };
+
+    window.handleOptionKeydown = function(event, option) {
+        const keys = ['A', 'B', 'C', 'D'];
+        if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            selectOption(option);
+        } else if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
+            event.preventDefault();
+            const nextIdx = (keys.indexOf(option) + 1) % keys.length;
+            const nextOpt = keys[nextIdx];
+            selectOption(nextOpt);
+            document.getElementById(`optCard${nextOpt}`)?.focus();
+        } else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') {
+            event.preventDefault();
+            const prevIdx = (keys.indexOf(option) + keys.length - 1) % keys.length;
+            const prevOpt = keys[prevIdx];
+            selectOption(prevOpt);
+            document.getElementById(`optCard${prevOpt}`)?.focus();
+        }
+    };
+
+    document.addEventListener('keydown', (e) => {
+        if (document.querySelector('.modal.show')) return;
+        const tag = e.target?.tagName;
+        if (tag === 'INPUT' && e.target.type !== 'radio') return;
+        const map = { '1': 'A', '2': 'B', '3': 'C', '4': 'D', 'a': 'A', 'b': 'B', 'c': 'C', 'd': 'D' };
+        const chosen = map[String(e.key).toLowerCase()];
+        if (chosen) {
+            selectOption(chosen);
+        } else if (e.key === 'ArrowRight' && e.ctrlKey) {
+            navigateQuestion(1);
+        } else if (e.key === 'ArrowLeft' && e.ctrlKey) {
+            navigateQuestion(-1);
+        }
+    });
+
+    window.clearOption = function() {
+        const q = questionsData[currentIndex];
+        if (!q) return;
+        delete userAnswers[q.questionId];
+        displayQuestion(currentIndex);
+    };
+
+    window.toggleMarkForReview = function() {
+        const q = questionsData[currentIndex];
+        if (!q) return;
+        if (markedForReview.has(q.questionId)) {
+            markedForReview.delete(q.questionId);
+        } else {
+            markedForReview.add(q.questionId);
+        }
+        displayQuestion(currentIndex);
+    };
+
+    window.navigateQuestion = function(direction) {
+        const target = currentIndex + direction;
+        if (target >= 0 && target < questionsData.length) {
+            displayQuestion(target);
+        }
+    };
+
+    window.confirmSubmitExam = function() {
+        let answered = 0;
+        let marked = 0;
+        for (let i = 0; i < questionsData.length; i++) {
+            const q = questionsData[i];
+            if (userAnswers[q.questionId]) answered++;
+            if (markedForReview.has(q.questionId)) marked++;
+        }
+        const unanswered = questionsData.length - answered;
+
+        document.getElementById('modalAnsweredCount').innerText = answered;
+        document.getElementById('modalUnansweredCount').innerText = unanswered;
+        document.getElementById('modalMarkedCount').innerText = marked;
+
+        const modal = new bootstrap.Modal(document.getElementById('submitConfirmModal'));
+        modal.show();
+    };
+
+    window.executeFinalSubmission = async function() {
+        if (isSubmitting) return;
+        isSubmitting = true;
+
+        if (timerInterval) clearInterval(timerInterval);
+
+        const btn = document.getElementById('modalConfirmBtn');
+        if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Grading Answers...';
+        }
+
+        const payload = {
+            examId: examId,
+            timeTakenSeconds: timeElapsedSeconds,
+            answers: userAnswers,
+            markedForReview: Array.from(markedForReview)
+        };
+
+        try {
+            const resp = await fetch(`/api/aptitude/exam/${examId}/submit`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (!resp.ok) throw new Error('Submission server returned error');
+            const result = await resp.json();
+            window.location.href = `/aptitude/result/${result.resultId || examId}`;
+        } catch(err) {
+            isSubmitting = false;
+            console.error('Submission error:', err);
+            window.showToast?.('Error', 'Submission failed: ' + err.message, 'error');
+            if (btn) {
+                btn.disabled = false;
+                btn.innerText = 'Retry Submission';
+            }
+        }
+    };
+
+    document.addEventListener('DOMContentLoaded', initExam);
+})();
+</script>
+</body>
+</html>

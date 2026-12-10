@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Placement Analytics')}"></head>
+<body>
+
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="dashboard-layout">
+    <aside th:replace="~{fragments/layout :: sidebar('progress')}"></aside>
+
+    <main class="main-content">
+        <div class="container-fluid max-w-1200">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-2 border-bottom gap-2">
+                <div>
+                    <h3 class="fw-bold mb-1"><i class="bi bi-graph-up-arrow text-cyan me-2"></i> Placement Analytics</h3>
+                    <p class="text-muted mb-0 small">Real-time metrics calculated from your verified coding submissions, aptitude tests, and mock interviews.</p>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge bg-success bg-opacity-10 text-success border border-success px-3 py-2 fs-6 rounded-pill">
+                        <i class="bi bi-shield-check me-1"></i> Readiness: <span th:text="${progress.placementReadiness} + '%'">0.0%</span>
+                    </span>
+                </div>
+            </div>
+
+            <!-- Global Insufficient Data Notice -->
+            <div th:if="${!progress.hasSufficientData}" class="alert alert-info rounded-4 border p-4 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+                <div>
+                    <h6 class="fw-bold mb-1"><i class="bi bi-bar-chart-line me-2"></i>Complete more problems to see your analytics.</h6>
+                    <p class="mb-0 small">Your analytics dashboard starts at zero and updates automatically from your real coding submissions, aptitude tests, and mock interviews.</p>
+                </div>
+                <div class="d-flex gap-2">
+                    <a th:href="@{/problems}" class="btn btn-sm btn-brand-primary">Solve Problems</a>
+                    <a th:href="@{/aptitude}" class="btn btn-sm btn-outline-custom">Take Aptitude Test</a>
+                </div>
+            </div>
+
+            <!-- Primary DB-Calculated KPI Cards -->
+            <div class="row g-3 mb-4">
+                <div class="col-sm-6 col-lg-3">
+                    <div class="card p-3 border shadow-sm rounded-4 bg-white h-100">
+                        <span class="text-muted small fw-semibold">Problems Solved</span>
+                        <h3 class="fw-bold mb-0 text-dark" th:text="${progress.problemsSolved}">0</h3>
+                        <div class="text-muted small mt-1">
+                            <span th:text="${progress.problemsAttempted}">0</span> Attempted (<span th:text="${progress.totalSubmissionsCount}">0</span> total submissions)
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-lg-3">
+                    <div class="card p-3 border shadow-sm rounded-4 bg-white h-100">
+                        <span class="text-muted small fw-semibold">Success Rate</span>
+                        <h3 class="fw-bold mb-0 text-primary" th:text="${progress.accuracyPercent} + '%'">0.0%</h3>
+                        <div class="text-muted small mt-1">
+                            <span th:text="${progress.acceptedSubmissionsCount}">0</span> Accepted / <span th:text="${progress.totalSubmissionsCount}">0</span> Runs
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-lg-3">
+                    <div class="card p-3 border shadow-sm rounded-4 bg-white h-100">
+                        <span class="text-muted small fw-semibold">Aptitude Test Average</span>
+                        <h3 class="fw-bold mb-0 text-info" th:text="${progress.averageAptitudeScore} + '%'">0.0%</h3>
+                        <div class="text-muted small mt-1">
+                            Best: <span th:text="${progress.bestAptitudeScore} + '%'">0.0%</span> &bull; <span th:text="${progress.aptitudeTestsCount}">0</span> Tests
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-lg-3">
+                    <div class="card p-3 border shadow-sm rounded-4 bg-white h-100">
+                        <span class="text-muted small fw-semibold">Active Streak &amp; Papers</span>
+                        <h3 class="fw-bold mb-0 text-warning" th:text="${progress.streakDays} + ' Days'">0 Days</h3>
+                        <div class="text-muted small mt-1">
+                            <span th:text="${progress.papersGeneratedCount}">0</span> Papers &bull; Mock Avg: <span th:text="${progress.mockInterviewScore} + '%'">0.0%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Weekly Learning Activity & Difficulty Breakdown -->
+            <div class="row g-4 mb-4">
+                <div class="col-lg-8">
+                    <div class="card p-4 border shadow-sm rounded-4 bg-white h-100">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h5 class="fw-bold mb-0">Weekly Learning Activity</h5>
+                            <span class="badge bg-light text-muted">Last 7 Days</span>
+                        </div>
+                        <div style="position: relative; height: 260px;">
+                            <canvas id="weeklyActivityChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-4">
+                    <div class="card p-4 border shadow-sm rounded-4 bg-white h-100">
+                        <h5 class="fw-bold mb-2">Easy / Medium / Hard Breakdown</h5>
+                        <p class="small text-muted mb-3">
+                            Solved: <strong th:text="${progress.difficultyBreakdown['Easy']}">0</strong> Easy &bull;
+                            <strong th:text="${progress.difficultyBreakdown['Medium']}">0</strong> Medium &bull;
+                            <strong th:text="${progress.difficultyBreakdown['Hard']}">0</strong> Hard
+                        </p>
+                        <div th:if="${progress.problemsSolved > 0}" style="position: relative; height: 220px;">
+                            <canvas id="difficultyDonutChart"></canvas>
+                        </div>
+                        <div th:if="${progress.problemsSolved == 0}" class="text-center py-5 text-muted small">
+                            <i class="bi bi-pie-chart fs-2 d-block mb-2 opacity-50"></i>
+                            Complete more problems to see your difficulty breakdown.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Topic Mastery & Progress Over Time -->
+            <div class="row g-4 mb-4">
+                <div class="col-lg-6">
+                    <div class="card p-4 border shadow-sm rounded-4 bg-white h-100">
+                        <h5 class="fw-bold mb-3">Topic Mastery</h5>
+                        <div th:if="${!#maps.isEmpty(progress.topicMastery)}" style="position: relative; height: 260px;">
+                            <canvas id="topicMasteryChart"></canvas>
+                        </div>
+                        <div th:if="${#maps.isEmpty(progress.topicMastery)}" class="text-center py-5 text-muted small">
+                            <i class="bi bi-radar fs-2 d-block mb-2 opacity-50"></i>
+                            Complete more problems to see your topic mastery.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-6">
+                    <div class="card p-4 border shadow-sm rounded-4 bg-white h-100">
+                        <h5 class="fw-bold mb-3">Progress Over Time</h5>
+                        <div th:if="${!#lists.isEmpty(progress.progressTimeline)}" style="position: relative; height: 260px;">
+                            <canvas id="progressTimelineChart"></canvas>
+                        </div>
+                        <div th:if="${#lists.isEmpty(progress.progressTimeline)}" class="text-center py-5 text-muted small">
+                            <i class="bi bi-graph-up fs-2 d-block mb-2 opacity-50"></i>
+                            Complete more problems or aptitude assessments to track progress over time.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Strongest & Weakest Topics + Suggested Improvement Areas -->
+            <div class="row g-4 mb-4">
+                <div class="col-lg-6">
+                    <div class="card p-4 border shadow-sm rounded-4 bg-white h-100">
+                        <h5 class="fw-bold mb-3">Strongest &amp; Weakest Topics</h5>
+
+                        <div class="mb-4">
+                            <h6 class="fw-bold text-success small text-uppercase mb-2"><i class="bi bi-check-circle me-1"></i> Strongest Topics</h6>
+                            <div th:if="${!#lists.isEmpty(progress.strongestTopics)}" class="d-flex flex-wrap gap-2">
+                                <span th:each="t : ${progress.strongestTopics}"
+                                      class="badge bg-success bg-opacity-10 text-success border border-success p-2"
+                                      th:text="${t}">Arrays (100%)</span>
+                            </div>
+                            <p th:if="${#lists.isEmpty(progress.strongestTopics)}" class="small text-muted mb-0">
+                                Complete more problems to identify your strongest topics.
+                            </p>
+                        </div>
+
+                        <div>
+                            <h6 class="fw-bold text-danger small text-uppercase mb-2"><i class="bi bi-exclamation-triangle me-1"></i> Weakest Topics</h6>
+                            <div th:if="${!#lists.isEmpty(progress.weakestTopics)}" class="d-flex flex-wrap gap-2">
+                                <span th:each="t : ${progress.weakestTopics}"
+                                      class="badge bg-danger bg-opacity-10 text-danger border border-danger p-2"
+                                      th:text="${t}">DP (35%)</span>
+                            </div>
+                            <p th:if="${#lists.isEmpty(progress.weakestTopics)}" class="small text-muted mb-0"
+                               th:text="${progress.hasCodingData ? 'No weak topics detected yet — keep challenging yourself with Medium and Hard problems.' : 'Complete more problems to surface topic gaps.'}">
+                                Complete more problems to surface topic gaps.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-6">
+                    <div class="card p-4 border shadow-sm rounded-4 bg-white h-100">
+                        <h5 class="fw-bold mb-3"><i class="bi bi-lightbulb-fill text-warning me-2"></i> Suggested Improvement Areas</h5>
+                        <div th:if="${!#lists.isEmpty(progress.improvementAreas)}" class="d-flex flex-column gap-2">
+                            <div th:each="area : ${progress.improvementAreas}" class="p-3 rounded-3 border bg-light small">
+                                <i class="bi bi-arrow-right-circle text-primary me-2"></i>
+                                <span th:text="${area}">Suggestion</span>
+                            </div>
+                        </div>
+                        <div th:if="${#lists.isEmpty(progress.improvementAreas)}" class="text-muted small py-3">
+                            <span th:if="${progress.hasSufficientData}">Great consistency so far! Keep maintaining accuracy across Medium/Hard problems and timed aptitude tests.</span>
+                            <span th:if="${!progress.hasSufficientData}">Complete more problems to see your personalized improvement areas.</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Aptitude Test Results -->
+            <div class="card p-4 border shadow-sm rounded-4 bg-white mb-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-clipboard2-check text-info me-2"></i> Recent Aptitude Test Results</h5>
+                    <a th:href="@{/aptitude}" class="btn btn-sm btn-outline-custom">Take New Assessment</a>
+                </div>
+
+                <div th:if="${#lists.isEmpty(progress.recentAptitudeResults)}" class="text-center py-4 text-muted small">
+                    No aptitude tests completed yet. <a th:href="@{/aptitude}">Start an assessment</a> to track your scores here.
+                </div>
+
+                <div th:if="${!#lists.isEmpty(progress.recentAptitudeResults)}" class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light small text-muted text-uppercase">
+                            <tr>
+                                <th>Category</th>
+                                <th>Difficulty</th>
+                                <th>Score</th>
+                                <th>Accuracy</th>
+                                <th>Status</th>
+                                <th>Completed</th>
+                                <th style="text-align: right;">Review</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="r : ${progress.recentAptitudeResults}">
+                                <td class="fw-semibold" th:text="${r.category}">Quantitative</td>
+                                <td><span class="badge badge-tag" th:text="${r.difficulty}">Medium</span></td>
+                                <td th:text="|${r.score} / ${r.totalQuestions}|">8 / 10</td>
+                                <td class="fw-bold text-primary" th:text="${r.accuracy} + '%'">80.0%</td>
+                                <td>
+                                    <span th:class="${r.performanceStatus == 'PASS'} ? 'badge bg-success' : (${r.performanceStatus == 'NEEDS_IMPROVEMENT'} ? 'badge bg-warning text-dark' : 'badge bg-danger')"
+                                          th:text="${r.performanceStatus}">PASS</span>
+                                </td>
+                                <td class="small text-muted" th:text="${r.completedAtLabel}">Recent</td>
+                                <td style="text-align: right;">
+                                    <a th:href="@{'/aptitude/result/' + ${r.id}}" class="btn btn-sm btn-outline-primary">Review</a>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Actionable Study Recommendations (Only rendered when data yields recommendations) -->
+            <div th:if="${!#lists.isEmpty(progress.recommendations)}" class="card p-4 border shadow-sm rounded-4 bg-white">
+                <h5 class="fw-bold mb-3"><i class="bi bi-calendar-week-fill text-primary me-2"></i> Recommended Next Focus</h5>
+                <div class="row g-3">
+                    <div th:each="rec : ${progress.recommendations}" class="col-md-6 col-lg-4">
+                        <div class="p-3 bg-light rounded-3 border h-100">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="badge bg-primary" th:text="'Step ' + ${rec.dayNumber}">Step 1</span>
+                                <span class="badge bg-white text-dark border small" th:text="${rec.actionType}">Practice</span>
+                            </div>
+                            <h6 class="fw-bold text-dark mb-1" th:text="${rec.title}">Title</h6>
+                            <p class="text-muted small mb-0" th:text="${rec.description}">Description</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+
+<script th:inline="javascript">
+document.addEventListener('DOMContentLoaded', () => {
+    const weeklyData = /*[[${progress.weeklyActivity}]]*/ [];
+    const diffBreakdown = /*[[${progress.difficultyBreakdown}]]*/ {};
+    const topicMastery = /*[[${progress.topicMastery}]]*/ {};
+    const timelineData = /*[[${progress.progressTimeline}]]*/ [];
+
+    const ctxWeekly = document.getElementById('weeklyActivityChart');
+    if (ctxWeekly && Array.isArray(weeklyData)) {
+        new Chart(ctxWeekly, {
+            type: 'bar',
+            data: {
+                labels: weeklyData.map(d => d.day),
+                datasets: [
+                    { label: 'Attempts', data: weeklyData.map(d => d.submissionsCount || 0), backgroundColor: '#2563EB', borderRadius: 6 },
+                    { label: 'Accepted / Passed', data: weeklyData.map(d => d.solvedCount || 0), backgroundColor: '#10B981', borderRadius: 6 }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
+                plugins: { legend: { position: 'top' } }
+            }
+        });
+    }
+
+    const ctxDonut = document.getElementById('difficultyDonutChart');
+    if (ctxDonut) {
+        new Chart(ctxDonut, {
+            type: 'doughnut',
+            data: {
+                labels: ['Easy', 'Medium', 'Hard'],
+                datasets: [{
+                    data: [
+                        diffBreakdown.Easy || 0,
+                        diffBreakdown.Medium || 0,
+                        diffBreakdown.Hard || 0
+                    ],
+                    backgroundColor: ['#10B981', '#F59E0B', '#EF4444'],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: 'bottom' } }
+            }
+        });
+    }
+
+    const ctxTopic = document.getElementById('topicMasteryChart');
+    const topicLabels = Object.keys(topicMastery || {});
+    if (ctxTopic && topicLabels.length > 0) {
+        new Chart(ctxTopic, {
+            type: 'bar',
+            data: {
+                labels: topicLabels,
+                datasets: [{
+                    label: 'Mastery (%)',
+                    data: topicLabels.map(k => topicMastery[k]),
+                    backgroundColor: 'rgba(37, 99, 235, 0.75)',
+                    borderColor: '#2563EB',
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: { y: { min: 0, max: 100 } },
+                plugins: { legend: { display: false } }
+            }
+        });
+    }
+
+    const ctxTimeline = document.getElementById('progressTimelineChart');
+    if (ctxTimeline && Array.isArray(timelineData) && timelineData.length > 0) {
+        new Chart(ctxTimeline, {
+            type: 'line',
+            data: {
+                labels: timelineData.map(pt => pt.dateLabel),
+                datasets: [{
+                    label: 'Daily Performance (%)',
+                    data: timelineData.map(pt => pt.score),
+                    borderColor: '#7C3AED',
+                    backgroundColor: 'rgba(124, 58, 237, 0.18)',
+                    tension: 0.3,
+                    fill: true,
+                    pointRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: { y: { min: 0, max: 100 } },
+                plugins: { legend: { position: 'top' } }
+            }
+        });
+    }
+});
+</script>
+</body>
+</html>

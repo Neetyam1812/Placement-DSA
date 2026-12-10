@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Master DSA & Crack Campus Placements')}"></head>
+<body>
+
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<!-- Hero Section -->
+<section class="hero-wrapper">
+    <div class="container py-5">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-7">
+                <div class="badge bg-primary bg-opacity-25 text-info px-3 py-2 rounded-pill mb-3 border border-info border-opacity-25">
+                    <i class="bi bi-stars me-1"></i> AI-Powered Placement Preparation Platform
+                </div>
+                <h1 class="hero-title">Master DSA.<br>Build Skills.<br><span class="text-info">Crack Your Placement.</span></h1>
+                <p class="hero-subtitle">
+                    Practice interview-level DSA problems, get progressive AI guidance, prepare for company interviews and track your placement journey.
+                </p>
+                <div class="d-flex flex-wrap gap-3">
+                    <a sec:authorize="!isAuthenticated()" th:href="@{/login}" class="btn btn-brand-primary btn-lg px-4 py-3"><i class="bi bi-play-circle-fill me-2"></i> Start Practicing</a>
+                    <a sec:authorize="isAuthenticated()" th:href="@{/dashboard}" class="btn btn-brand-primary btn-lg px-4 py-3"><i class="bi bi-speedometer2 me-2"></i> Go to Dashboard</a>
+                    <a href="#features" class="btn btn-outline-light btn-lg px-4 py-3"><i class="bi bi-compass me-2"></i> Explore Features</a>
+                </div>
+                <div class="d-flex align-items-center gap-4 mt-4 text-light small">
+                    <div><i class="bi bi-check2-circle text-success me-1"></i> 20+ Curated Problems</div>
+                    <div><i class="bi bi-check2-circle text-success me-1"></i> 5-Level AI Hints</div>
+                    <div><i class="bi bi-check2-circle text-success me-1"></i> 10 Tech Company Paths</div>
+                </div>
+            </div>
+
+            <!-- Hero Feature Preview Visual -->
+            <div class="col-lg-5">
+                <div class="card bg-dark border-secondary shadow-lg rounded-4 overflow-hidden">
+                    <div class="card-header bg-black bg-opacity-50 py-3 border-secondary d-flex justify-content-between align-items-center">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="badge bg-danger p-1 rounded-circle"></span>
+                            <span class="badge bg-warning p-1 rounded-circle"></span>
+                            <span class="badge bg-success p-1 rounded-circle"></span>
+                            <span class="text-light small ms-2 font-monospace">Solution.java</span>
+                        </div>
+                        <span class="badge bg-primary text-white"><i class="bi bi-fire me-1"></i> Day 24</span>
+                    </div>
+                    <div class="card-body p-4 font-monospace small text-light" style="background: #0B1120;">
+                        <span class="text-muted">// Two Sum Problem - Optimized O(n)</span><br>
+                        <span class="text-info">public int</span>[] <span class="text-warning">twoSum</span>(<span class="text-info">int</span>[] nums, <span class="text-info">int</span> target) {<br>
+                        &nbsp;&nbsp;Map&lt;Integer, Integer&gt; map = <span class="text-primary">new</span> HashMap&lt;&gt;();<br>
+                        &nbsp;&nbsp;<span class="text-primary">for</span> (<span class="text-info">int</span> i = 0; i &lt; nums.length; i++) {<br>
+                        &nbsp;&nbsp;&nbsp;&nbsp;<span class="text-info">int</span> complement = target - nums[i];<br>
+                        &nbsp;&nbsp;&nbsp;&nbsp;<span class="text-primary">if</span> (map.containsKey(complement)) {<br>
+                        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="text-primary">return new int</span>[]{map.get(complement), i};<br>
+                        &nbsp;&nbsp;&nbsp;&nbsp;}<br>
+                        &nbsp;&nbsp;&nbsp;&nbsp;map.put(nums[i], i);<br>
+                        &nbsp;&nbsp;}<br>
+                        &nbsp;&nbsp;<span class="text-primary">return new int</span>[0];<br>
+                        }
+                    </div>
+                    <div class="card-footer bg-black bg-opacity-50 border-secondary p-3 d-flex justify-content-between align-items-center">
+                        <span class="text-success small"><i class="bi bi-check-circle-fill me-1"></i> Accepted (12 ms • 38 MB)</span>
+                        <a sec:authorize="!isAuthenticated()" th:href="@{/login}" class="btn btn-sm btn-outline-info">Login to Try Live &rarr;</a>
+                        <a sec:authorize="isAuthenticated()" th:href="@{/daily-challenge}" class="btn btn-sm btn-outline-info">Solve Problem &rarr;</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Core Features Section -->
+<section id="features" class="py-5 bg-white">
+    <div class="container py-4">
+        <div class="text-center max-w-700 mx-auto mb-5">
+            <h6 class="text-brand-blue fw-bold text-uppercase letter-spacing-1">Why Placement DSA</h6>
+            <h2 class="display-6 fw-bold">Everything You Need to Crack Campus Placements</h2>
+            <p class="text-muted">Designed systematically for college students preparing for technical interviews, coding assessments, and campus recruitment.</p>
+        </div>
+
+        <div class="row g-4">
+            <!-- 1. Daily DSA Challenge -->
+            <div class="col-md-4">
+                <div class="ed-card h-100 ed-card-interactive">
+                    <div class="badge bg-primary bg-opacity-10 text-primary p-3 rounded-circle mb-3 fs-4"><i class="bi bi-fire"></i></div>
+                    <h5 class="fw-bold">Daily DSA Challenge</h5>
+                    <p class="text-muted">Solve one interview-focused DSA problem every day to build consistency, algorithmic stamina, and an unstoppable streak.</p>
+                    <a sec:authorize="!isAuthenticated()" th:href="@{/login}" class="text-brand-blue fw-semibold text-decoration-none">Login to Start <i class="bi bi-arrow-right"></i></a>
+                    <a sec:authorize="isAuthenticated()" th:href="@{/daily-challenge}" class="text-brand-blue fw-semibold text-decoration-none">Start Today's Challenge <i class="bi bi-arrow-right"></i></a>
+                </div>
+            </div>
+
+            <!-- 2. Progressive AI Guidance -->
+            <div class="col-md-4">
+                <div class="ed-card h-100 ed-card-interactive">
+                    <div class="badge bg-purple bg-opacity-10 text-brand-purple p-3 rounded-circle mb-3 fs-4"><i class="bi bi-signpost-split"></i></div>
+                    <h5 class="fw-bold">Progressive AI Guidance</h5>
+                    <p class="text-muted">Avoid getting stuck without spoiling the solution. Unlock 5 progressive hint tiers: Understand &rarr; Think &rarr; Data Structure &rarr; Approach &rarr; Pseudocode.</p>
+                    <a sec:authorize="!isAuthenticated()" th:href="@{/login}" class="text-brand-purple fw-semibold text-decoration-none">Explore Hints <i class="bi bi-arrow-right"></i></a>
+                    <a sec:authorize="isAuthenticated()" th:href="@{/daily-challenge}" class="text-brand-purple fw-semibold text-decoration-none">Explore Hints <i class="bi bi-arrow-right"></i></a>
+                </div>
+            </div>
+
+            <!-- 3. Multi-Language Code Runner -->
+            <div class="col-md-4">
+                <div class="ed-card h-100 ed-card-interactive">
+                    <div class="badge bg-info bg-opacity-10 text-info p-3 rounded-circle mb-3 fs-4"><i class="bi bi-terminal"></i></div>
+                    <h5 class="fw-bold">Multi-Language Code Runner</h5>
+                    <p class="text-muted">Code in Java, Python, C++, or C with rigorous pre-validation, compilation error diagnostics, time-limit checks, and AI error explanations.</p>
+                    <a sec:authorize="!isAuthenticated()" th:href="@{/login}" class="text-info fw-semibold text-decoration-none">Start Coding <i class="bi bi-arrow-right"></i></a>
+                    <a sec:authorize="isAuthenticated()" th:href="@{/daily-challenge}" class="text-info fw-semibold text-decoration-none">Start Coding <i class="bi bi-arrow-right"></i></a>
+                </div>
+            </div>
+
+            <!-- 4. Company Specific Paths -->
+            <div class="col-md-4">
+                <div class="ed-card h-100 ed-card-interactive">
+                    <div class="badge bg-success bg-opacity-10 text-success p-3 rounded-circle mb-3 fs-4"><i class="bi bi-buildings"></i></div>
+                    <h5 class="fw-bold">Company Preparation Paths</h5>
+                    <p class="text-muted">Targeted preparation for tech giants and tier-1 companies including Amazon, Microsoft, Google, TCS, Infosys, and Wipro.</p>
+                    <a th:href="@{/companies}" class="text-success fw-semibold text-decoration-none">View Companies <i class="bi bi-arrow-right"></i></a>
+                </div>
+            </div>
+
+            <!-- 5. Aptitude System -->
+            <div class="col-md-4">
+                <div class="ed-card h-100 ed-card-interactive">
+                    <div class="badge bg-warning bg-opacity-10 text-warning p-3 rounded-circle mb-3 fs-4"><i class="bi bi-patch-question"></i></div>
+                    <h5 class="fw-bold">Aptitude Assessments</h5>
+                    <p class="text-muted">Timed assessments for Quantitative, Logical Reasoning, and Verbal rounds with instant score breakdown and step-by-step solutions.</p>
+                    <a sec:authorize="!isAuthenticated()" th:href="@{/login}" class="text-warning fw-semibold text-decoration-none">Take Test <i class="bi bi-arrow-right"></i></a>
+                    <a sec:authorize="isAuthenticated()" th:href="@{/aptitude}" class="text-warning fw-semibold text-decoration-none">Take Test <i class="bi bi-arrow-right"></i></a>
+                </div>
+            </div>
+
+            <!-- 6. Placement Analytics -->
+            <div class="col-md-4">
+                <div class="ed-card h-100 ed-card-interactive">
+                    <div class="badge bg-secondary bg-opacity-10 text-dark p-3 rounded-circle mb-3 fs-4"><i class="bi bi-graph-up-arrow"></i></div>
+                    <h5 class="fw-bold">Placement Analytics</h5>
+                    <p class="text-muted">Track real coding accuracy, difficulty breakdown, aptitude scores, topic strengths, and progress over time.</p>
+                    <a sec:authorize="!isAuthenticated()" th:href="@{/login}" class="text-dark fw-semibold text-decoration-none">View Analytics <i class="bi bi-arrow-right"></i></a>
+                    <a sec:authorize="isAuthenticated()" th:href="@{/progress}" class="text-dark fw-semibold text-decoration-none">View Analytics <i class="bi bi-arrow-right"></i></a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- How It Works Section -->
+<section id="how-it-works" class="py-5 bg-light border-top border-bottom">
+    <div class="container py-4">
+        <div class="text-center max-w-700 mx-auto mb-5">
+            <h6 class="text-brand-blue fw-bold text-uppercase letter-spacing-1">Simple Workflow</h6>
+            <h2 class="display-6 fw-bold">How Placement DSA Prepares You</h2>
+            <p class="text-muted">Four simple steps to transform your programming fundamentals into placement success.</p>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-md-3">
+                <div class="card p-4 border shadow-sm rounded-4 h-100 bg-white text-center">
+                    <div class="badge bg-primary text-white rounded-circle fs-5 mb-3 mx-auto" style="width: 40px; height: 40px; line-height: 25px;">1</div>
+                    <h5 class="fw-bold">Create Account</h5>
+                    <p class="text-muted small mb-0">Register with your college, degree, and preferred programming language.</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card p-4 border shadow-sm rounded-4 h-100 bg-white text-center">
+                    <div class="badge bg-primary text-white rounded-circle fs-5 mb-3 mx-auto" style="width: 40px; height: 40px; line-height: 25px;">2</div>
+                    <h5 class="fw-bold">Solve Daily Problems</h5>
+                    <p class="text-muted small mb-0">Tackle curated DSA problems daily across Arrays, Trees, Graphs, and DP.</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card p-4 border shadow-sm rounded-4 h-100 bg-white text-center">
+                    <div class="badge bg-primary text-white rounded-circle fs-5 mb-3 mx-auto" style="width: 40px; height: 40px; line-height: 25px;">3</div>
+                    <h5 class="fw-bold">Get AI Guidance</h5>
+                    <p class="text-muted small mb-0">Use 5-tier hints, AI error explanations, and code complexity reviews.</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card p-4 border shadow-sm rounded-4 h-100 bg-white text-center">
+                    <div class="badge bg-success text-white rounded-circle fs-5 mb-3 mx-auto" style="width: 40px; height: 40px; line-height: 25px;">4</div>
+                    <h5 class="fw-bold">Placement Analytics</h5>
+                    <p class="text-muted small mb-0">Track real placement readiness, topic mastery, aptitude scores, and progress over time.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- About Section -->
+<section id="about" class="py-5 bg-white">
+    <div class="container py-4">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-6">
+                <h6 class="text-brand-blue fw-bold text-uppercase letter-spacing-1">About the Platform</h6>
+                <h2 class="display-6 fw-bold mb-3">Engineered for Final-Year Students Preparing for Placements</h2>
+                <p class="text-muted leading-relaxed mb-4">
+                    Placement DSA is a full-stack campus preparation platform built to solve the most common student challenge: learning how to think algorithmically without getting stuck or immediately looking at full solutions.
+                </p>
+                <div class="row g-3">
+                    <div class="col-sm-6">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="bi bi-check-circle-fill text-success fs-5"></i>
+                            <span class="fw-semibold">Java, Python, C++, C</span>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="bi bi-check-circle-fill text-success fs-5"></i>
+                            <span class="fw-semibold">Strict Code Validation</span>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="bi bi-check-circle-fill text-success fs-5"></i>
+                            <span class="fw-semibold">Progressive AI Hints</span>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="bi bi-check-circle-fill text-success fs-5"></i>
+                            <span class="fw-semibold">College Question Papers</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6 text-center">
+                <div class="p-4 bg-light rounded-4 border">
+                    <div class="fs-1 text-primary mb-3"><i class="bi bi-mortarboard-fill"></i></div>
+                    <h4 class="fw-bold mb-2">Practice Smart. Get Guided. Prepare Better.</h4>
+                    <p class="text-muted small mb-4">Join fellow students mastering Data Structures and Algorithms for campus recruitment.</p>
+                    <a sec:authorize="!isAuthenticated()" th:href="@{/register}" class="btn btn-brand-primary px-4 py-2">Create Student Account</a>
+                    <a sec:authorize="isAuthenticated()" th:href="@{/dashboard}" class="btn btn-brand-primary px-4 py-2">Go to Dashboard</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

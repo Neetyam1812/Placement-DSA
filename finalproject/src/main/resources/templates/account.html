@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('My Account')}"></head>
+<body>
+
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="dashboard-layout">
+    <aside th:replace="~{fragments/layout :: sidebar('account')}"></aside>
+
+    <main class="main-content">
+        <div class="container-fluid max-w-1000">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-2 border-bottom gap-2">
+                <div>
+                    <h3 class="fw-bold mb-1"><i class="bi bi-person-circle text-cyan me-2"></i> My Account</h3>
+                    <p class="text-muted mb-0 small">Manage your student account details, verified email status, and preferred coding language.</p>
+                </div>
+                <a th:href="@{/progress}" class="btn btn-sm btn-outline-custom">
+                    <i class="bi bi-graph-up-arrow me-1"></i> View Placement Analytics
+                </a>
+            </div>
+
+            <div th:if="${successMessage}" class="alert alert-success py-2 small mb-4">
+                <i class="bi bi-check-circle-fill me-1"></i> <span th:text="${successMessage}">Updated.</span>
+            </div>
+
+            <div class="row g-4">
+                <div class="col-lg-4">
+                    <div class="card p-4 rounded-4 border h-100">
+                        <h6 class="text-muted small text-uppercase mb-3">Account Summary</h6>
+                        <h5 class="fw-bold text-white mb-1" th:text="${user.fullName}">Student Name</h5>
+                        <div class="text-secondary small mb-2">@<span th:text="${user.username}">username</span></div>
+                        <div class="small mb-3 text-light" th:text="${user.email}">student@example.edu</div>
+
+                        <div class="mb-3">
+                            <span th:if="${user.emailVerified}" class="badge bg-success"><i class="bi bi-patch-check-fill me-1"></i> Email Verified</span>
+                            <span th:if="${!user.emailVerified}" class="badge bg-warning text-dark">Pending Verification</span>
+                        </div>
+
+                        <hr class="border-secondary">
+
+                        <div class="small d-flex flex-column gap-2">
+                            <div class="d-flex justify-content-between">
+                                <span class="text-muted">Problems Solved</span>
+                                <strong th:text="${progress != null ? progress.problemsSolved : 0}">0</strong>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <span class="text-muted">Aptitude Tests</span>
+                                <strong th:text="${progress != null ? progress.aptitudeTestsCount : 0}">0</strong>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <span class="text-muted">Saved Papers</span>
+                                <strong th:text="${progress != null ? progress.papersGeneratedCount : 0}">0</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-8">
+                    <div class="card p-4 rounded-4 border h-100">
+                        <h6 class="text-muted small text-uppercase mb-3">Profile Settings</h6>
+                        <form th:action="@{/account/update}" method="post" class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Full Name *</label>
+                                <input type="text" name="fullName" class="form-control" th:value="${user.fullName}" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Preferred Language</label>
+                                <select name="preferredLanguage" class="form-select">
+                                    <option value="Java" th:selected="${user.preferredLanguage == 'Java'}">Java</option>
+                                    <option value="Python" th:selected="${user.preferredLanguage == 'Python'}">Python</option>
+                                    <option value="C++" th:selected="${user.preferredLanguage == 'C++'}">C++</option>
+                                    <option value="C" th:selected="${user.preferredLanguage == 'C'}">C</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">College / University</label>
+                                <input type="text" name="college" class="form-control" th:value="${user.college}">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label small fw-semibold">Degree / Branch</label>
+                                <input type="text" name="degree" class="form-control" th:value="${user.degree}">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label small fw-semibold">Graduation Year</label>
+                                <input type="number" name="graduationYear" class="form-control" th:value="${user.graduationYear}" min="2020" max="2035">
+                            </div>
+                            <div class="col-12 pt-2">
+                                <button type="submit" class="btn btn-brand-primary px-4">
+                                    <i class="bi bi-save me-1"></i> Save Changes
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

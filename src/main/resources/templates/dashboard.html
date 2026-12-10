@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Student Dashboard')}"></head>
+<body>
+
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="dashboard-layout">
+    <aside th:replace="~{fragments/layout :: sidebar('dashboard')}"></aside>
+
+    <main class="main-content">
+        <div class="container-fluid max-w-1000">
+            <!-- Top Hero Banner with Glowing Ambient Greeting -->
+            <div class="card p-4 rounded-4 mb-4 border-0 position-relative overflow-hidden" style="background: linear-gradient(135deg, rgba(33, 26, 58, 0.9) 0%, rgba(25, 19, 51, 0.95) 100%); border: 1px solid rgba(139, 92, 246, 0.3) !important; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 20px rgba(139, 92, 246, 0.15) !important;">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                    <div>
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <span class="badge rounded-pill text-cyan border border-cyan-subtle px-3 py-1 small" style="background: rgba(34, 211, 238, 0.1); border-color: rgba(34, 211, 238, 0.3) !important;">
+                                <i class="bi bi-stars text-cyan me-1"></i> Placement Target: Tier-1 SDE
+                            </span>
+                            <span class="badge rounded-pill bg-purple-glow text-purple px-2 py-1 small" style="background: rgba(168, 85, 247, 0.15); color: #C084FC;">
+                                <i class="bi bi-award-fill me-1"></i> 2026 Season
+                            </span>
+                        </div>
+                        <h2 class="fw-bold mb-1 text-white">
+                            <span th:text="${#temporals.hour(#temporals.createNow()) < 12 ? 'Good Morning' : (#temporals.hour(#temporals.createNow()) < 17 ? 'Good Afternoon' : 'Good Evening')}">Good Morning</span>, <span class="text-cyan" th:text="${user != null ? user.fullName : 'Student'}">Student</span> 👋
+                        </h2>
+                        <p class="text-secondary mb-0 small">Welcome back! Your next placement milestone starts today. Daily practice builds interview-ready confidence.</p>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <a th:href="@{/daily-challenge}" class="btn btn-brand-primary px-3 py-2">
+                            <i class="bi bi-calendar2-check me-1"></i> Daily Challenge
+                        </a>
+                        <a th:href="@{/paper-generator}" class="btn btn-outline-custom px-3 py-2">
+                            <i class="bi bi-magic me-1"></i> Exam Studio
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Exactly 4 Key Statistics Cards (Futuristic Glowing Cards) -->
+            <div class="row g-3 mb-4">
+                <!-- 1. Streak -->
+                <div class="col-6 col-lg-3">
+                    <div class="card card-stat-streak p-3 rounded-4 h-100 hover-lift animate-fade-in-up stagger-1">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="text-secondary small fw-semibold">Streak</span>
+                            <span class="badge p-2 rounded-circle" style="background: rgba(236, 72, 153, 0.2); color: #F472B6;"><i class="bi bi-fire fs-5 streak-glow"></i></span>
+                        </div>
+                        <h3 class="fw-bold mb-0 text-white">
+                            <span class="streak-glow">🔥</span> <span th:text="${progress != null ? progress.streakDays : (user != null ? user.streak : 0)}">0</span> <span class="fs-6 fw-normal text-muted">Days</span>
+                        </h3>
+                        <div class="text-muted small mt-1">Daily consistency</div>
+                    </div>
+                </div>
+
+                <!-- 2. Problems Solved -->
+                <div class="col-6 col-lg-3">
+                    <div class="card card-stat-solved p-3 rounded-4 h-100 hover-lift animate-fade-in-up stagger-2">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="text-secondary small fw-semibold">Problems Solved</span>
+                            <span class="badge p-2 rounded-circle" style="background: rgba(34, 211, 238, 0.2); color: #22D3EE;"><i class="bi bi-check2-circle fs-5"></i></span>
+                        </div>
+                        <h3 class="fw-bold mb-0 text-white">
+                            <span class="text-cyan">✓</span> <span th:text="${progress != null ? progress.problemsSolved : 0}">0</span>
+                        </h3>
+                        <div class="text-muted small mt-1">Solved across topics</div>
+                    </div>
+                </div>
+
+                <!-- 3. Accuracy -->
+                <div class="col-6 col-lg-3">
+                    <div class="card card-stat-accuracy p-3 rounded-4 h-100 hover-lift animate-fade-in-up stagger-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="text-secondary small fw-semibold">Accuracy</span>
+                            <span class="badge p-2 rounded-circle" style="background: rgba(168, 85, 247, 0.2); color: #C084FC;"><i class="bi bi-bullseye fs-5"></i></span>
+                        </div>
+                        <h3 class="fw-bold mb-0 text-white">
+                            <span>🎯</span> <span th:text="${progress != null ? progress.accuracyPercent + '%' : '0%'}">0%</span>
+                        </h3>
+                        <div class="text-muted small mt-1">First-pass accuracy</div>
+                    </div>
+                </div>
+
+                <!-- 4. Placement Readiness -->
+                <div class="col-6 col-lg-3">
+                    <div class="card card-stat-readiness p-3 rounded-4 h-100 hover-lift animate-fade-in-up stagger-4">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="text-cyan small fw-bold">Placement Readiness</span>
+                            <span class="badge p-2 rounded-circle" style="background: rgba(59, 130, 246, 0.25); color: #60A5FA;"><i class="bi bi-graph-up-arrow fs-5"></i></span>
+                        </div>
+                        <h3 class="fw-bold mb-0 text-cyan">
+                            <span>📈</span> <span th:text="${progress != null ? progress.placementReadiness + '%' : '0%'}">0%</span>
+                        </h3>
+                        <div class="text-muted small mt-1">Ready for Top Tech</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Placement Performance Overview (Replaces redundant Today's Challenge) -->
+            <div class="row g-4 mb-4">
+                <!-- 1. Aptitude Assessment Card -->
+                <div class="col-lg-4 col-md-6">
+                    <div class="card p-4 rounded-4 h-100 card-elevated position-relative overflow-hidden">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <span class="badge px-3 py-1 rounded-pill small" style="background: rgba(34, 211, 238, 0.15); color: #22D3EE; border: 1px solid rgba(34, 211, 238, 0.3);">
+                                <i class="bi bi-cpu me-1"></i> Aptitude Readiness
+                            </span>
+                            <span class="text-cyan fw-bold fs-5" th:text="${progress != null ? progress.aptitudeScore + '%' : '0.0%'}">0.0%</span>
+                        </div>
+                        <h5 class="fw-bold text-white mb-2">Technical &amp; Quant Aptitude</h5>
+                        <p class="text-secondary small mb-3">Master quantitative reasoning, logical deduction, and verbal aptitude required in Day-1 corporate placement tests.</p>
+                        <div class="progress mb-3" style="height: 8px; background: rgba(255, 255, 255, 0.08); border-radius: 4px;">
+                            <div class="progress-bar" role="progressbar" th:style="'width: ' + (${progress != null ? progress.aptitudeScore : 0}) + '%; background: linear-gradient(90deg, #22D3EE, #3B82F6);'"></div>
+                        </div>
+                        <div class="mt-auto pt-2">
+                            <a th:href="@{/aptitude}" class="btn btn-outline-custom w-100 py-2">
+                                <i class="bi bi-pencil-square me-1"></i> Practice Aptitude
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Mock Interview Card -->
+                <div class="col-lg-4 col-md-6">
+                    <div class="card p-4 rounded-4 h-100 card-elevated position-relative overflow-hidden">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <span class="badge px-3 py-1 rounded-pill small" style="background: rgba(168, 85, 247, 0.15); color: #C084FC; border: 1px solid rgba(168, 85, 247, 0.3);">
+                                <i class="bi bi-mic me-1"></i> AI Interview
+                            </span>
+                            <span class="text-purple fw-bold fs-5" th:text="${progress != null ? progress.mockInterviewScore + '%' : '0.0%'}">0.0%</span>
+                        </div>
+                        <h5 class="fw-bold text-white mb-2">Simulated Tech Interview</h5>
+                        <p class="text-secondary small mb-3">Experience realistic AI technical interview rounds with immediate feedback on complexity and problem-solving approach.</p>
+                        <div class="progress mb-3" style="height: 8px; background: rgba(255, 255, 255, 0.08); border-radius: 4px;">
+                            <div class="progress-bar" role="progressbar" th:style="'width: ' + (${progress != null ? progress.mockInterviewScore : 0}) + '%; background: linear-gradient(90deg, #A855F7, #EC4899);'"></div>
+                        </div>
+                        <div class="mt-auto pt-2">
+                            <a th:href="@{/mock-interview}" class="btn btn-outline-custom w-100 py-2">
+                                <i class="bi bi-camera-video me-1"></i> Start Mock Interview
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. Placement Exam Studio Card -->
+                <div class="col-lg-4 col-md-12">
+                    <div class="card p-4 rounded-4 h-100 card-elevated position-relative overflow-hidden">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <span class="badge px-3 py-1 rounded-pill small" style="background: rgba(236, 72, 153, 0.15); color: #F472B6; border: 1px solid rgba(236, 72, 153, 0.3);">
+                                <i class="bi bi-journal-text me-1"></i> Exam Studio
+                            </span>
+                            <span class="text-magenta fw-bold fs-5">AI Studio</span>
+                        </div>
+                        <h5 class="fw-bold text-white mb-2">Academic Question Papers</h5>
+                        <p class="text-secondary small mb-3">Generate verified university examination question papers with dynamic question counts, rubric marking, and printable layout.</p>
+                        <div class="d-flex align-items-center gap-2 mb-3 text-secondary small">
+                            <i class="bi bi-check-circle-fill text-success"></i> 5 to 30 Qs &bull; Auto-Key &bull; Printable PDF
+                        </div>
+                        <div class="mt-auto pt-2">
+                            <a th:href="@{/paper-generator}" class="btn btn-brand-primary w-100 py-2">
+                                <i class="bi bi-file-earmark-plus me-1"></i> Generate Exam Paper
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Two Column Section: Continue Learning & Recent Activity -->
+            <div class="row g-4">
+                <!-- Continue Learning -->
+                <div class="col-lg-6">
+                    <div class="card p-4 rounded-4 h-100">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h5 class="fw-bold mb-0 text-white"><i class="bi bi-compass text-cyan me-2"></i>Continue Learning</h5>
+                            <a th:href="@{/progress}" class="small text-cyan fw-semibold text-decoration-none">Placement Analytics &rarr;</a>
+                        </div>
+                        <p class="text-secondary small mb-3" th:text="${progress != null and progress.hasSufficientData ? 'Recommended next focus areas based on your activity:' : 'Core placement preparation tracks to get started:'}">Core placement preparation tracks:</p>
+
+                        <div class="list-group list-group-flush">
+                            <div class="list-group-item px-0 py-3 d-flex justify-content-between align-items-center" style="background: transparent; border-bottom: 1px solid rgba(255, 255, 255, 0.08);">
+                                <div>
+                                    <div class="fw-bold text-white">Dynamic Programming (1D &amp; 2D)</div>
+                                    <div class="text-secondary small">Coin Change, House Robber, Knapsack Patterns</div>
+                                </div>
+                                <a th:href="@{/daily-challenge}" class="btn btn-sm btn-outline-custom">Practice</a>
+                            </div>
+                            <div class="list-group-item px-0 py-3 d-flex justify-content-between align-items-center" style="background: transparent; border-bottom: 1px solid rgba(255, 255, 255, 0.08);">
+                                <div>
+                                    <div class="fw-bold text-white">Graph Algorithms (BFS / DFS / Topological)</div>
+                                    <div class="text-secondary small">Number of Islands, Course Schedule, Rotting Oranges</div>
+                                </div>
+                                <a th:href="@{/daily-challenge}" class="btn btn-sm btn-outline-custom">Practice</a>
+                            </div>
+                            <div class="list-group-item px-0 py-3 d-flex justify-content-between align-items-center" style="background: transparent; border-bottom: none;">
+                                <div>
+                                    <div class="fw-bold text-white">Binary Search Trees &amp; LCA</div>
+                                    <div class="text-secondary small">Validate BST, Lowest Common Ancestor, Invert Tree</div>
+                                </div>
+                                <a th:href="@{/daily-challenge}" class="btn btn-sm btn-outline-custom">Practice</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent Activity (Connected to Real ActivityService & UserActivity Entity) -->
+                <div class="col-lg-6">
+                    <div class="card p-4 rounded-4 h-100">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h5 class="fw-bold mb-0 text-white"><i class="bi bi-clock-history text-purple me-2"></i>Recent Activity</h5>
+                            <span class="badge text-cyan border border-cyan-subtle" style="background: rgba(34, 211, 238, 0.1);">Live Feed</span>
+                        </div>
+                        <p class="text-secondary small mb-3">Your real-time preparation activities and milestones:</p>
+
+                        <div class="timeline small">
+                            <!-- Dynamic activities from ActivityService -->
+                            <div th:if="${recentActivities != null and !recentActivities.isEmpty()}" th:each="act : ${recentActivities}">
+                                <div class="d-flex gap-3 mb-3 align-items-start p-2 rounded-3" style="background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.06);">
+                                    <div class="badge p-2 rounded-circle" style="background: rgba(139, 92, 246, 0.2); color: #C084FC; font-size: 0.95rem;">
+                                        <i th:class="'bi ' + ${act.icon != null ? act.icon : 'bi-check-circle-fill'}"></i>
+                                    </div>
+                                    <div class="flex-grow-1">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <div class="fw-bold text-white" th:text="${act.title}">Activity Title</div>
+                                            <span class="text-cyan small ms-2 text-nowrap" th:text="${act.relativeTime}">Just now</span>
+                                        </div>
+                                        <div class="text-secondary small mt-1" th:text="${act.description}">Activity Details</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Fallback empty state when no activity -->
+                            <div th:if="${recentActivities == null or recentActivities.isEmpty()}" class="text-center py-4">
+                                <i class="bi bi-clock-history fs-1 text-muted opacity-50"></i>
+                                <p class="text-secondary mt-2 mb-0">No recent activity recorded yet.</p>
+                                <p class="text-muted small">Solve a daily challenge or take an aptitude test to see your progress here.</p>
+                                <a th:href="@{/daily-challenge}" class="btn btn-sm btn-brand-primary mt-2">Start Daily Challenge</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

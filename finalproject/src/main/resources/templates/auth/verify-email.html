@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Verify Your Email')}"></head>
+<body class="auth-page">
+
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main class="auth-wrapper">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-12 col-sm-10 col-md-7 col-lg-5">
+                <div class="card auth-card p-4 p-md-5">
+                    <div class="text-center mb-4">
+                        <div class="auth-brand-pill">
+                            <span class="auth-brand-icon" aria-hidden="true"><i class="bi bi-envelope-check"></i></span>
+                            <span>Placement DSA</span>
+                        </div>
+                        <h1 class="h3 auth-title mb-1">Verify Your Email</h1>
+                        <p class="auth-subtitle mb-0">Enter the 6-digit verification code sent to activate your account.</p>
+                    </div>
+
+                    <!-- Recipient Email Display -->
+                    <div class="auth-email-pill text-center py-2 px-3 mb-3 small">
+                        Verifying email: <span class="auth-email-value" th:text="${email}">email</span>
+                    </div>
+
+                    <!-- Delivery & Validation Feedback -->
+                    <div th:if="${error}" class="alert alert-danger py-2 small mb-3" role="alert">
+                        <i class="bi bi-exclamation-triangle-fill me-1"></i> <span th:text="${error}">Invalid code</span>
+                    </div>
+
+                    <div th:if="${deliveryError}" class="alert alert-danger py-2 small mb-3" role="alert">
+                        <i class="bi bi-envelope-x-fill me-1"></i> <strong>Email Delivery Failed:</strong> <span th:text="${deliveryError}">Unable to deliver email.</span>
+                    </div>
+
+                    <div th:if="${resend and sent}" class="alert alert-success py-2 small mb-3" role="status">
+                        <i class="bi bi-check-circle-fill me-1"></i> A new 6-digit verification code has been sent. Please check your Inbox and Spam folder.
+                    </div>
+
+                    <div th:if="${resend and !sent and deliveryError == null}" class="alert alert-warning py-2 small mb-3" role="alert">
+                        <i class="bi bi-exclamation-triangle-fill me-1"></i> Could not send a new verification code right now. Wait for the cooldown timer or verify SMTP settings.
+                    </div>
+
+                    <div th:if="${sent and !resend}" class="alert alert-success py-2 small mb-3" role="status">
+                        <i class="bi bi-send-check-fill me-1"></i> Verification code sent! Check your Gmail inbox and spam folder.
+                    </div>
+
+                    <div th:if="${!sent and !resend and error == null and deliveryError == null}" class="alert alert-warning py-2 small mb-3" role="alert">
+                        <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                        <strong>Delivery Failed:</strong> Your pending account was saved, but the OTP email could not be sent right now. Retry below once email delivery is ready.
+                    </div>
+
+                    <!-- Countdown Timers -->
+                    <div class="auth-timer-strip d-flex justify-content-between align-items-center mb-3"
+                         id="timerMeta"
+                         th:data-expiry="${expirySeconds != null ? expirySeconds : 0}"
+                         th:data-cooldown="${cooldownSeconds != null ? cooldownSeconds : 0}">
+                        <span><i class="bi bi-clock me-1" style="color: #60A5FA;"></i> <span id="expiryTimerText">Code active</span></span>
+                        <span id="cooldownTimerText" class="auth-support-text">Ready to resend</span>
+                    </div>
+
+                    <!-- OTP Form -->
+                    <form th:action="@{/verify-email}" method="post" id="verifyForm">
+                        <input type="hidden" name="email" th:value="${email}">
+
+                        <div class="mb-4">
+                            <label for="otpInput" class="form-label text-center d-block">6-Digit Verification Code</label>
+                            <input type="text" name="otp" id="otpInput" class="form-control auth-otp-input"
+                                   placeholder="------" maxlength="6" pattern="[0-9]{6}" inputmode="numeric"
+                                   autocomplete="one-time-code" required autofocus>
+                            <div class="form-text text-center small mt-1">Enter all 6 numeric digits from your verification email</div>
+                        </div>
+
+                        <div class="d-grid mb-3">
+                            <button type="submit" class="btn btn-auth-primary" id="verifyBtn">
+                                <span class="verify-text">Verify Account</span>
+                                <span class="verify-spinner d-none"><span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> Verifying...</span>
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- Resend OTP Form -->
+                    <form th:action="@{/resend-verification-otp}" method="post" class="text-center mb-3" id="resendForm">
+                        <input type="hidden" name="email" th:value="${email}">
+                        <span class="text-muted small">Didn't receive the code? </span>
+                        <button type="submit" class="btn btn-link p-0 small auth-link align-baseline" id="resendBtn">Resend OTP</button>
+                    </form>
+
+                    <div class="text-center small text-muted border-top pt-3">
+                        Already verified? <a th:href="@{/login}" class="auth-link">Sign In</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+
+<script>
+document.getElementById('otpInput').addEventListener('input', function() {
+    this.value = this.value.replace(/[^0-9]/g, '').slice(0, 6);
+});
+
+document.getElementById('verifyForm').addEventListener('submit', function() {
+    var btn = document.getElementById('verifyBtn');
+    btn.querySelector('.verify-text').classList.add('d-none');
+    btn.querySelector('.verify-spinner').classList.remove('d-none');
+    btn.disabled = true;
+});
+
+document.getElementById('resendForm').addEventListener('submit', function() {
+    var resendBtn = document.getElementById('resendBtn');
+    resendBtn.disabled = true;
+    resendBtn.textContent = 'Sending...';
+});
+
+(function initTimers() {
+    var meta = document.getElementById('timerMeta');
+    if (!meta) return;
+    var expiry = parseInt(meta.getAttribute('data-expiry') || '0', 10);
+    var cooldown = parseInt(meta.getAttribute('data-cooldown') || '0', 10);
+    var expEl = document.getElementById('expiryTimerText');
+    var coolEl = document.getElementById('cooldownTimerText');
+    var resendBtn = document.getElementById('resendBtn');
+
+    function fmt(sec) {
+        var m = Math.floor(sec / 60);
+        var s = sec % 60;
+        return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+    }
+
+    function render() {
+        if (expiry > 0) {
+            expEl.textContent = 'Expires in ' + fmt(expiry);
+        } else {
+            expEl.textContent = 'Request a new OTP if expired';
+        }
+        if (cooldown > 0) {
+            coolEl.textContent = 'Resend in ' + cooldown + 's';
+            resendBtn.disabled = true;
+            resendBtn.textContent = 'Resend OTP (' + cooldown + 's)';
+        } else {
+            coolEl.textContent = 'Ready to resend';
+            resendBtn.disabled = false;
+            resendBtn.textContent = 'Resend OTP';
+        }
+    }
+
+    render();
+    setInterval(function() {
+        if (expiry > 0) expiry--;
+        if (cooldown > 0) cooldown--;
+        render();
+    }, 1000);
+})();
+</script>
+</body>
+</html>

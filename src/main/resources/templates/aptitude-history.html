@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Aptitude Examination History')}"></head>
+<body>
+
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="dashboard-layout">
+    <aside th:replace="~{fragments/layout :: sidebar('aptitude')}"></aside>
+
+    <main class="main-content">
+        <div class="container-fluid max-w-1200 py-3">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-3 border-bottom">
+                <div>
+                    <h3 class="fw-bold mb-1 text-dark">
+                        <i class="bi bi-clock-history text-primary me-2"></i>Aptitude Examination History
+                    </h3>
+                    <p class="text-muted mb-0 small">
+                        Review all your past 10-question placement assessments, track accuracy improvements over time, and inspect detailed answer keys.
+                    </p>
+                </div>
+                <div class="mt-2 mt-md-0">
+                    <a th:href="@{/aptitude}" class="btn btn-brand-primary btn-sm px-3">
+                        <i class="bi bi-plus-circle me-1"></i> Start New Examination
+                    </a>
+                </div>
+            </div>
+
+            <!-- History List Table Card -->
+            <div class="card border shadow-sm rounded-4 overflow-hidden bg-white mb-4">
+                <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                    <h5 class="fw-bold mb-0">Completed Assessments</h5>
+                    <span class="badge bg-light text-muted" th:text="${history != null ? #lists.size(history) + ' Attempts Recorded' : '0 Attempts Recorded'}">0 Attempts</span>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr class="small text-muted text-uppercase">
+                                <th># Attempt</th>
+                                <th>Category</th>
+                                <th>Difficulty</th>
+                                <th>Score (out of 10)</th>
+                                <th>Correct %</th>
+                                <th>Status</th>
+                                <th>Duration</th>
+                                <th>Date & Time</th>
+                                <th style="text-align: right;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Empty State -->
+                            <tr th:if="${history == null or #lists.isEmpty(history)}">
+                                <td colspan="9" class="text-center py-5 text-muted">
+                                    <i class="bi bi-journal-x fs-1 d-block mb-2 text-secondary opacity-50"></i>
+                                    <h6>No examination attempts found yet.</h6>
+                                    <p class="small mb-3">Launch your first 10-question placement screening test to track your performance.</p>
+                                    <a th:href="@{/aptitude}" class="btn btn-brand-primary btn-sm px-4">Start Assessment</a>
+                                </td>
+                            </tr>
+
+                            <!-- Records -->
+                            <tr th:each="h, iter : ${history}">
+                                <td class="fw-bold text-muted" th:text="'#' + ${h.id}">#1</td>
+                                <td>
+                                    <span class="fw-semibold text-dark" th:text="${h.category}">Quantitative Aptitude</span>
+                                </td>
+                                <td>
+                                    <span th:if="${h.difficulty == 'Easy'}" class="badge badge-easy">Easy</span>
+                                    <span th:if="${h.difficulty == 'Medium'}" class="badge badge-medium">Medium</span>
+                                    <span th:if="${h.difficulty == 'Hard'}" class="badge badge-hard">Hard</span>
+                                    <span th:if="${h.difficulty == 'Mixed'}" class="badge bg-secondary">Mixed</span>
+                                </td>
+                                <td>
+                                    <strong class="text-primary fs-6" th:text="${h.score} + ' / 10'">8 / 10</strong>
+                                </td>
+                                <td>
+                                    <span class="text-success fw-semibold" th:text="${h.correctPercentage != null ? h.correctPercentage + '%' : (h.accuracy + '%')}">80%</span>
+                                </td>
+                                <td>
+                                    <span th:if="${h.performanceStatus == 'PASS'}" class="badge bg-success">PASS</span>
+                                    <span th:if="${h.performanceStatus == 'NEEDS_IMPROVEMENT'}" class="badge bg-warning text-dark">NEEDS IMPROVEMENT</span>
+                                    <span th:if="${h.performanceStatus == 'FAIL'}" class="badge bg-danger">FAIL</span>
+                                </td>
+                                <td class="small text-muted" th:text="${h.timeTakenSeconds != null ? h.timeTakenSeconds + 's' : 'N/A'}">45s</td>
+                                <td class="small text-muted" th:text="${#temporals.format(h.completedAt != null ? h.completedAt : h.startTime, 'dd MMM yyyy, HH:mm')}">Date</td>
+                                <td style="text-align: right;">
+                                    <a th:href="@{'/aptitude/result/' + ${h.id}}" class="btn btn-sm btn-outline-primary">
+                                        View Scorecard <i class="bi bi-arrow-right"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

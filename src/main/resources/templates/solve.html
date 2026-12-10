@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${problem.title} + ' — Solve')}"></head>
+<body>
+
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="container-fluid px-4 py-3">
+    <!-- Top Breadcrumb & Actions Bar -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <a th:href="@{/problems}" class="btn btn-sm btn-outline-custom"><i class="bi bi-arrow-left"></i> Problems</a>
+            <span class="fw-bold fs-5" th:text="${problem.title}">Two Sum</span>
+            <span th:if="${problem.difficulty != null and (problem.difficulty.equalsIgnoreCase('Easy') or problem.difficulty.equalsIgnoreCase('Beginner'))}" class="badge badge-easy">Easy</span>
+            <span th:if="${problem.difficulty != null and (problem.difficulty.equalsIgnoreCase('Medium') or problem.difficulty.equalsIgnoreCase('Intermediate'))}" class="badge badge-medium">Medium</span>
+            <span th:if="${problem.difficulty != null and (problem.difficulty.equalsIgnoreCase('Hard') or problem.difficulty.equalsIgnoreCase('Advanced'))}" class="badge badge-hard">Hard</span>
+            <span class="badge badge-tag" th:text="${problem.topic}">Arrays</span>
+            <span class="badge border small" style="background: rgba(15, 23, 42, 0.75); color: #CBD5E1; border-color: rgba(148, 163, 184, 0.35) !important;" th:if="${problem.sourceType != null}">
+                <i class="bi bi-shield-check text-success me-1"></i><span th:text="${problem.sourceType.displayName}">Community Reported</span>
+            </span>
+
+            <!-- Live Submission Status Pill -->
+            <span id="submissionStateBadge"
+                  th:data-initial-state="${initialSubmissionState != null ? initialSubmissionState : 'NOT_SUBMITTED'}"
+                  th:class="${initialSubmissionState == 'ACCEPTED'} ? 'badge rounded-pill px-3 py-2 bg-success text-white' : (${initialSubmissionState == 'ATTEMPTED'} ? 'badge rounded-pill px-3 py-2 bg-warning text-dark' : 'badge rounded-pill px-3 py-2 bg-secondary text-white')">
+                <i th:class="${initialSubmissionState == 'ACCEPTED'} ? 'bi bi-check-circle-fill me-1' : (${initialSubmissionState == 'ATTEMPTED'} ? 'bi bi-exclamation-circle-fill me-1' : 'bi bi-circle me-1')"></i>
+                <span id="submissionStateLabel"
+                      th:text="${initialSubmissionState == 'ACCEPTED'} ? 'Accepted' : (${initialSubmissionState == 'ATTEMPTED'} ? ('Attempted (' + (latestSubmissionStatus != null ? latestSubmissionStatus : 'Previous Attempt') + ')') : 'Not Submitted')">Not Submitted</span>
+            </span>
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <button id="loadSolutionQuickBtn" class="btn btn-sm btn-outline-warning" title="Open Solution Tab (Locked until you reveal)"><i class="bi bi-lock me-1"></i> Solution</button>
+            <button id="aiReviewBtn" class="btn btn-sm btn-brand-purple"><i class="bi bi-cpu me-1"></i> AI Code Review</button>
+            <button id="runCodeBtn" class="btn btn-sm btn-outline-custom"><i class="bi bi-play-fill me-1"></i> Run Code</button>
+            <button id="submitCodeBtn" class="btn btn-sm btn-brand-primary"><i class="bi bi-cloud-upload-fill me-1"></i> Submit</button>
+            <a id="nextProblemTopBtn"
+               th:href="${nextProblem != null} ? @{/solve/{id}(id=${nextProblem.id})} : @{/problems}"
+               th:classappend="${initialSubmissionState == 'ACCEPTED' and nextProblem != null} ? '' : 'd-none'"
+               class="btn btn-sm btn-success fw-semibold">
+                Next Problem <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+        </div>
+    </div>
+
+    <!-- Hidden Problem Starter Templates Only (Never Embed Solution Code Here) -->
+    <input type="hidden" id="problemId" th:value="${problem.id}">
+    <div id="problemCodeTemplates" class="d-none"
+         th:data-starter-java="${problem.starterCodeJava}"
+         th:data-starter-python="${problem.starterCodePython}"
+         th:data-starter-cpp="${problem.starterCodeCpp}"
+         th:data-starter-c="${problem.starterCodeC}">
+    </div>
+
+    <!-- Split Screen Coding Playground -->
+    <div class="playground-container">
+        <!-- Left Pane: Description, Progressive Hints, Submissions History, Locked Solution -->
+        <div class="problem-pane">
+            <ul class="nav nav-tabs mb-3" id="problemTabs">
+                <li class="nav-item">
+                    <button class="nav-link active fw-semibold" id="descTabBtn" data-bs-toggle="tab" data-bs-target="#tab-desc">Description</button>
+                </li>
+                <li class="nav-item">
+                    <button class="nav-link fw-semibold text-warning" id="hintsTabBtn" data-bs-toggle="tab" data-bs-target="#tab-hints">
+                        <i class="bi bi-lightbulb-fill text-warning me-1"></i> Progressive Hints (5 Tiers)
+                    </button>
+                </li>
+                <li class="nav-item">
+                    <button class="nav-link fw-semibold text-info" id="submissionsTabBtn" data-bs-toggle="tab" data-bs-target="#tab-submissions">
+                        <i class="bi bi-clock-history me-1"></i> Submissions
+                    </button>
+                </li>
+                <li class="nav-item">
+                    <button class="nav-link fw-semibold text-success" id="solutionTabBtn" data-bs-toggle="tab" data-bs-target="#tab-solution">
+                        <i class="bi bi-lock-fill text-success me-1" id="solutionTabIcon"></i> Solution
+                    </button>
+                </li>
+            </ul>
+
+            <div class="tab-content">
+                <!-- Tab 1: Description -->
+                <div class="tab-pane fade show active" id="tab-desc">
+                    <div class="problem-description mb-4" th:utext="${problem.description}">
+                        Problem description goes here.
+                    </div>
+
+                    <!-- Question Source & Provenance Badge (Rule 3) -->
+                    <div class="card bg-light border-0 rounded-3 p-3 mb-4 small" th:if="${problem.sourceName != null or problem.verificationStatus != null}">
+                        <div class="d-flex align-items-center justify-content-between mb-1">
+                            <div>
+                                <strong class="text-dark"><i class="bi bi-patch-check-fill text-primary me-1"></i> Question Source:</strong>
+                                <span class="text-secondary" th:text="${problem.sourceName != null ? problem.sourceName : 'Community Reported Interview Experiences'}"></span>
+                            </div>
+                            <span class="badge bg-secondary-subtle text-secondary" th:text="${problem.verificationStatus != null ? problem.verificationStatus : 'COMMUNITY_REPORTED_PATTERN'}">COMMUNITY_REPORTED_PATTERN</span>
+                        </div>
+                        <div class="text-muted" th:if="${problem.roleName != null or problem.companyName != null}">
+                            <span th:if="${problem.roleName != null}">Target Role: <strong class="text-dark" th:text="${problem.roleName}"></strong></span>
+                            <span th:if="${problem.companyName != null}"> • Commonly Reported at: <strong class="text-dark" th:text="${problem.companyName}"></strong></span>
+                        </div>
+                    </div>
+
+                    <div th:if="${problem.sampleInput}" class="mb-4">
+                        <h6 class="fw-bold text-dark mb-2">Example 1:</h6>
+                        <div class="bg-light p-3 rounded border font-monospace small">
+                            <div><strong>Input:</strong> <span th:text="${problem.sampleInput}">nums = [2,7,11,15], target = 9</span></div>
+                            <div><strong>Output:</strong> <span th:text="${problem.sampleOutput}">[0, 1]</span></div>
+                        </div>
+                    </div>
+
+                    <div th:if="${problem.constraints}" class="mb-4">
+                        <h6 class="fw-bold text-dark mb-2">Constraints:</h6>
+                        <div class="bg-light p-3 rounded border font-monospace small text-muted">
+                            <pre class="mb-0" th:text="${problem.constraints}">2 &lt;= nums.length &lt;= 10^4</pre>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 2: Progressive Hints (Explicit Unlock Required) -->
+                <div class="tab-pane fade" id="tab-hints">
+                    <div class="alert alert-info py-2 small mb-3">
+                        <i class="bi bi-info-circle me-1"></i> Hints are hidden until you unlock them one step at a time.
+                    </div>
+
+                    <div class="d-flex flex-column gap-3">
+                        <div class="hint-step border rounded-3 p-3" id="hint-card-1">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <strong class="small text-primary">Hint 1 — Understand the Problem</strong>
+                                <button id="hint-btn-1" class="btn btn-sm btn-outline-primary" onclick="unlockHint(1)">Unlock Hint 1</button>
+                            </div>
+                            <div class="hint-body d-none mt-2" id="hint-content-1"></div>
+                        </div>
+
+                        <div class="hint-step border rounded-3 p-3" id="hint-card-2">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <strong class="small text-primary">Hint 2 — Think About Approach</strong>
+                                <button id="hint-btn-2" class="btn btn-sm btn-outline-primary" onclick="unlockHint(2)" disabled>Unlock Hint 2</button>
+                            </div>
+                            <div class="hint-body d-none mt-2" id="hint-content-2"></div>
+                        </div>
+
+                        <div class="hint-step border rounded-3 p-3" id="hint-card-3">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <strong class="small text-primary">Hint 3 — Choose Data Structure</strong>
+                                <button id="hint-btn-3" class="btn btn-sm btn-outline-primary" onclick="unlockHint(3)" disabled>Unlock Hint 3</button>
+                            </div>
+                            <div class="hint-body d-none mt-2" id="hint-content-3"></div>
+                        </div>
+
+                        <div class="hint-step border rounded-3 p-3" id="hint-card-4">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <strong class="small text-primary">Hint 4 — Optimize Complexity</strong>
+                                <button id="hint-btn-4" class="btn btn-sm btn-outline-primary" onclick="unlockHint(4)" disabled>Unlock Hint 4</button>
+                            </div>
+                            <div class="hint-body d-none mt-2" id="hint-content-4"></div>
+                        </div>
+
+                        <div class="hint-step border rounded-3 p-3" id="hint-card-5">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <strong class="small text-primary">Hint 5 — Pseudocode Skeleton</strong>
+                                <button id="hint-btn-5" class="btn btn-sm btn-outline-primary" onclick="unlockHint(5)" disabled>Unlock Hint 5</button>
+                            </div>
+                            <div class="hint-body d-none mt-2" id="hint-content-5"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 3: Preserved Submission History -->
+                <div class="tab-pane fade" id="tab-submissions">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h6 class="fw-bold mb-0"><i class="bi bi-clock-history text-info me-1"></i> Your Submissions</h6>
+                        <span class="badge bg-secondary" id="submissionCountBadge"
+                              th:text="${recentSubmissions != null ? #lists.size(recentSubmissions) + ' recorded' : '0 recorded'}">0 recorded</span>
+                    </div>
+                    <div id="problemSubmissionsList">
+                        <div th:if="${recentSubmissions == null or #lists.isEmpty(recentSubmissions)}" class="text-muted small p-3 rounded border text-center">
+                            No submissions recorded for this problem yet. Write your solution and click <strong>Submit</strong>.
+                        </div>
+                        <div th:if="${recentSubmissions != null and !#lists.isEmpty(recentSubmissions)}" class="d-flex flex-column gap-2">
+                            <div th:each="sub : ${recentSubmissions}" class="p-3 rounded border d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                <div>
+                                    <span th:class="${sub.status == 'ACCEPTED'} ? 'badge bg-success me-2' : 'badge bg-danger me-2'"
+                                          th:text="${sub.status}">ACCEPTED</span>
+                                    <span class="small fw-semibold" th:text="${sub.language}">Java</span>
+                                    <span class="small text-muted ms-2"
+                                          th:text="|${sub.passedTestCases}/${sub.totalTestCases} tests|">3/3 tests</span>
+                                </div>
+                                <div class="small text-muted"
+                                     th:text="${sub.submittedAt != null ? #temporals.format(sub.submittedAt, 'MMM dd, yyyy HH:mm') : 'Just now'}">
+                                    Nov 25, 2026
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 4: Optimal Solution (Locked by Default — Never Auto-Revealed) -->
+                <div class="tab-pane fade" id="tab-solution">
+                    <div id="solutionLockedCard" class="p-4 rounded-3 border text-center my-2">
+                        <div class="fs-2 text-warning mb-2"><i class="bi bi-shield-lock-fill"></i></div>
+                        <h6 class="fw-bold mb-2">Solution Hidden for Authentic Practice</h6>
+                        <p class="small text-muted mb-3">
+                            Try working through the problem or unlocking the 5 Progressive Hints first. Click below only if you want to explicitly reveal the complete reference solution.
+                        </p>
+                        <button id="revealSolutionBtn" type="button" class="btn btn-warning fw-semibold px-4">
+                            <i class="bi bi-eye-fill me-1"></i> Reveal Solution
+                        </button>
+                    </div>
+
+                    <div id="solutionRevealedContent" class="d-none">
+                        <div class="alert alert-success py-2 small mb-3">
+                            <i class="bi bi-check-circle-fill me-1"></i> <strong>Optimal Solution &amp; Complexity Analysis</strong>
+                        </div>
+
+                        <div class="mb-3">
+                            <h6 class="fw-bold text-dark mb-2"><i class="bi bi-journal-code text-primary me-1"></i> Algorithmic Approach</h6>
+                            <div id="solutionApproachDisplay" class="bg-light p-3 rounded border text-muted small">
+                                Loading algorithmic approach...
+                            </div>
+                        </div>
+
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <div class="card p-2 bg-light border text-center">
+                                    <span class="text-muted small">Time Complexity</span>
+                                    <strong id="solutionTimeComplexity" class="text-primary">--</strong>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="card p-2 bg-light border text-center">
+                                    <span class="text-muted small">Space Complexity</span>
+                                    <strong id="solutionSpaceComplexity" class="text-success">--</strong>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="fw-bold small text-dark">Optimal Solution Code:</span>
+                                <button id="loadSolutionIntoEditorBtn" class="btn btn-sm btn-outline-success" disabled>
+                                    <i class="bi bi-arrow-right-square-fill me-1"></i> Load into Editor
+                                </button>
+                            </div>
+                            <div class="bg-dark p-3 rounded text-white font-monospace small" style="max-height: 280px; overflow-y: auto;">
+                                <pre class="mb-0 text-success" id="solutionCodeDisplay"></pre>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Pane: Code Editor & Dedicated Bottom Code Panel -->
+        <div class="editor-pane">
+            <div class="editor-header">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="text-light small font-monospace"><i class="bi bi-code me-1"></i> Language:</span>
+                    <select id="languageSelect" class="form-select form-select-sm bg-dark text-white border-secondary" style="width: 130px;">
+                        <option value="Java" selected>Java 17</option>
+                        <option value="Python">Python 3</option>
+                        <option value="C++">C++ 20</option>
+                        <option value="C">C 17</option>
+                    </select>
+                    <button id="resetCodeBtn" class="btn btn-sm btn-outline-secondary py-0" title="Reset starter code"><i class="bi bi-arrow-counterclockwise"></i></button>
+                </div>
+                <div class="text-muted small d-none d-md-block">
+                    <span class="badge bg-secondary me-1">Ctrl + Enter: Run</span>
+                    <span class="badge bg-primary">Ctrl + Shift + Enter: Submit</span>
+                </div>
+            </div>
+
+            <!-- Code Editor Area (Starter Template Only — Never Solution) -->
+            <textarea id="codeEditor" class="code-textarea" spellcheck="false"
+                      th:text="${problem.starterCodeJava != null ? problem.starterCodeJava : 'public class Solution {\n    public int[] solve(int[] nums, int target) {\n        // Write your solution here\n        return new int[]{};\n    }\n}'}"></textarea>
+
+            <!-- Dedicated Bottom Code Panel -->
+            <div class="editor-console">
+                <ul class="nav nav-tabs border-secondary mb-2" id="consoleTabs">
+                    <li class="nav-item">
+                        <button class="nav-link active py-1 px-3 small text-light" data-bs-toggle="tab" data-bs-target="#tab-console-log">Console</button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="nav-link py-1 px-3 small text-light" data-bs-toggle="tab" data-bs-target="#tab-console-results">Test Results</button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="nav-link py-1 px-3 small text-danger" id="errorTabBtn" data-bs-toggle="tab" data-bs-target="#tab-console-error">Error</button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="nav-link py-1 px-3 small text-light" data-bs-toggle="tab" data-bs-target="#tab-console-io">Input / Output</button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="nav-link py-1 px-3 small text-info" id="aiReviewTabBtn" data-bs-toggle="tab" data-bs-target="#tab-console-ai">AI Review</button>
+                    </li>
+                </ul>
+
+                <div class="tab-content">
+                    <div class="tab-pane fade show active" id="tab-console-log">
+                        <div id="consoleOutput">
+                            <span class="text-muted">Click 'Run Code' to test your logic or 'Submit' to evaluate and record your submission.</span>
+                        </div>
+                    </div>
+
+                    <div class="tab-pane fade" id="tab-console-results">
+                        <div id="testResultsOutput">
+                            <span class="text-muted">Test results will appear after running or submitting.</span>
+                        </div>
+                    </div>
+
+                    <div class="tab-pane fade" id="tab-console-error">
+                        <div id="errorOutput">
+                            <span class="text-muted">No compilation or runtime errors detected.</span>
+                        </div>
+                    </div>
+
+                    <div class="tab-pane fade" id="tab-console-io">
+                        <div class="small">
+                            <div class="text-muted mb-1">Sample Input:</div>
+                            <pre class="bg-dark text-light p-2 rounded border border-secondary mb-2" th:text="${problem.sampleInput != null ? problem.sampleInput : 'nums = [2,7,11,15], target = 9'}"></pre>
+                            <div class="text-muted mb-1">Expected Output:</div>
+                            <pre class="bg-dark text-success p-2 rounded border border-secondary mb-0" th:text="${problem.sampleOutput != null ? problem.sampleOutput : '[0, 1]'}"></pre>
+                        </div>
+                    </div>
+
+                    <div class="tab-pane fade" id="tab-console-ai">
+                        <div id="aiReviewOutput">
+                            <span class="text-muted">Click 'AI Code Review' to inspect algorithmic complexity and optimization tips.</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- AI Error Explanation Modal -->
+<div class="modal fade" id="aiErrorModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header bg-danger text-white py-3">
+                <h5 class="modal-title fw-bold"><i class="bi bi-robot me-2"></i> AI Error Explanation</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4" id="aiErrorModalBody"></div>
+            <div class="modal-footer bg-light py-2">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Back to Editor</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- AI Code Review Modal -->
+<div class="modal fade" id="aiReviewModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header bg-primary text-white py-3">
+                <h5 class="modal-title fw-bold"><i class="bi bi-cpu-fill me-2"></i> AI Code Review &amp; Algorithmic Analysis</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4" id="aiReviewModalBody"></div>
+        </div>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+<script th:src="@{/js/coding-playground.js}"></script>
+</body>
+</html>

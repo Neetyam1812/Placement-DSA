@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Verify Reset Code')}"></head>
+<body class="auth-page">
+
+<main class="auth-wrapper">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-12 col-sm-10 col-md-8 col-lg-5">
+                <div class="card auth-card p-4 p-md-5">
+                    <div class="text-center mb-4">
+                        <a th:href="@{/}" class="auth-brand-pill" title="Return to Home">
+                            <span class="auth-brand-icon" aria-hidden="true"><i class="bi bi-key"></i></span>
+                            <span>Placement DSA</span>
+                        </a>
+                        <h1 class="h3 auth-title mb-1">Enter Reset Code</h1>
+                        <p class="auth-subtitle mb-0">Enter the 6-digit password reset code sent to your email address.</p>
+                    </div>
+
+                    <div class="auth-email-pill text-center py-2 px-3 mb-3 small">
+                        Account: <span class="auth-email-value" th:text="${email}">email</span>
+                    </div>
+
+                    <div th:if="${deliveryError}" class="alert alert-danger py-2 small mb-3" role="alert">
+                        <i class="bi bi-envelope-x-fill me-1"></i> <span th:text="${deliveryError}">Delivery unavailable</span>
+                    </div>
+
+                    <div th:if="${requested and deliveryError == null and (mailConfigured == null or mailConfigured or sent)}" class="alert alert-info py-2 small mb-3" role="status">
+                        <i class="bi bi-info-circle-fill me-1"></i> If an account exists for this email address, a 6-digit password reset code has been dispatched.
+                    </div>
+
+                    <div th:if="${requested and deliveryError == null and mailConfigured != null and !mailConfigured and !sent}" class="alert alert-warning py-2 small mb-3" role="alert">
+                        <i class="bi bi-info-circle-fill me-1"></i> If an account exists for this email address, your reset attempt was logged, but email delivery could not complete because Gmail SMTP is unconfigured.
+                    </div>
+
+                    <div th:if="${error}" class="alert alert-danger py-2 small mb-3" role="alert">
+                        <i class="bi bi-exclamation-triangle-fill me-1"></i> <span th:text="${error}">Invalid code</span>
+                    </div>
+
+                    <!-- Countdown Timers -->
+                    <div class="auth-timer-strip d-flex justify-content-between align-items-center mb-3"
+                         id="resetTimerMeta"
+                         th:data-expiry="${expirySeconds != null ? expirySeconds : 0}"
+                         th:data-cooldown="${cooldownSeconds != null ? cooldownSeconds : 0}">
+                        <span><i class="bi bi-clock me-1" style="color: #60A5FA;"></i> <span id="resetExpiryText">10-min validity</span></span>
+                        <span id="resetCooldownText" class="auth-support-text">Ready to resend</span>
+                    </div>
+
+                    <form th:action="@{/verify-reset-code}" method="post" id="verifyResetForm">
+                        <input type="hidden" name="email" th:value="${email}">
+
+                        <div class="mb-4">
+                            <label for="resetOtpInput" class="form-label text-center d-block">6-Digit Reset Code</label>
+                            <input type="text" name="otp" id="resetOtpInput" class="form-control auth-otp-input"
+                                   placeholder="------" maxlength="6" pattern="[0-9]{6}" inputmode="numeric"
+                                   autocomplete="one-time-code" required autofocus>
+                            <div class="form-text text-center small mt-1">Enter the 6-digit code from your email</div>
+                        </div>
+
+                        <div class="d-grid mb-3">
+                            <button type="submit" class="btn btn-auth-primary" id="verifyResetBtn">
+                                <span class="vr-text">Verify Reset Code</span>
+                                <span class="vr-spinner d-none"><span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> Verifying...</span>
+                            </button>
+                        </div>
+                    </form>
+
+                    <form th:action="@{/resend-reset-otp}" method="post" class="text-center mb-3" id="resendResetForm">
+                        <input type="hidden" name="email" th:value="${email}">
+                        <span class="text-muted small">Didn't receive the code? </span>
+                        <button type="submit" class="btn btn-link p-0 small auth-link align-baseline" id="resendResetBtn">Resend OTP</button>
+                    </form>
+
+                    <div class="text-center small auth-support-text border-top pt-3">
+                        Use another email? <a th:href="@{/forgot-password}" class="auth-link">Try another email</a>
+                    </div>
+                    <div class="text-center mt-2">
+                        <a th:href="@{/}" class="auth-home-link"><i class="bi bi-arrow-left me-1"></i> Back to Home</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+
+<script>
+document.getElementById('resetOtpInput').addEventListener('input', function() {
+    this.value = this.value.replace(/[^0-9]/g, '').slice(0, 6);
+});
+
+document.getElementById('verifyResetForm').addEventListener('submit', function() {
+    var btn = document.getElementById('verifyResetBtn');
+    btn.querySelector('.vr-text').classList.add('d-none');
+    btn.querySelector('.vr-spinner').classList.remove('d-none');
+    btn.disabled = true;
+});
+
+document.getElementById('resendResetForm').addEventListener('submit', function() {
+    var rBtn = document.getElementById('resendResetBtn');
+    rBtn.disabled = true;
+    rBtn.textContent = 'Sending...';
+});
+
+(function initResetTimers() {
+    var meta = document.getElementById('resetTimerMeta');
+    if (!meta) return;
+    var expiry = parseInt(meta.getAttribute('data-expiry') || '0', 10);
+    var cooldown = parseInt(meta.getAttribute('data-cooldown') || '0', 10);
+    var expEl = document.getElementById('resetExpiryText');
+    var coolEl = document.getElementById('resetCooldownText');
+    var resendBtn = document.getElementById('resendResetBtn');
+
+    function fmt(sec) {
+        var m = Math.floor(sec / 60);
+        var s = sec % 60;
+        return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+    }
+
+    function render() {
+        if (expiry > 0) {
+            expEl.textContent = 'Expires in ' + fmt(expiry);
+        } else {
+            expEl.textContent = 'Request a new code if expired';
+        }
+        if (cooldown > 0) {
+            coolEl.textContent = 'Resend in ' + cooldown + 's';
+            resendBtn.disabled = true;
+            resendBtn.textContent = 'Resend OTP (' + cooldown + 's)';
+        } else {
+            coolEl.textContent = 'Ready to resend';
+            resendBtn.disabled = false;
+            resendBtn.textContent = 'Resend OTP';
+        }
+    }
+
+    render();
+    setInterval(function() {
+        if (expiry > 0) expiry--;
+        if (cooldown > 0) cooldown--;
+        render();
+    }, 1000);
+})();
+</script>
+</body>
+</html>

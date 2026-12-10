@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${portfolio.fullName} + ' — Placement Portfolio')}"></head>
+<body>
+
+<style>
+@media print {
+    body {
+        background-color: #FFFFFF !important;
+        color: #0F172A !important;
+    }
+    .no-print, nav, footer, .dashboard-layout aside {
+        display: none !important;
+    }
+    .card {
+        background-color: #FFFFFF !important;
+        color: #0F172A !important;
+        border: 1px solid #CBD5E1 !important;
+        box-shadow: none !important;
+    }
+    .card-elevated, .p-3.rounded-3 {
+        background-color: #F8FAFC !important;
+        color: #0F172A !important;
+        border: 1px solid #E2E8F0 !important;
+    }
+    .text-white, .text-secondary, .text-muted {
+        color: #0F172A !important;
+    }
+    .table {
+        color: #0F172A !important;
+    }
+    .table thead th {
+        background-color: #F1F5F9 !important;
+        color: #0F172A !important;
+    }
+    .table tbody td {
+        background-color: #FFFFFF !important;
+        color: #1E293B !important;
+    }
+}
+</style>
+
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="container py-4 max-w-1000">
+    <!-- Top Action Bar -->
+    <div class="d-flex justify-content-between align-items-center mb-4 no-print">
+        <a th:href="@{/dashboard}" class="btn btn-sm btn-outline-custom"><i class="bi bi-arrow-left"></i> Dashboard</a>
+        <div class="d-flex gap-2">
+            <button onclick="copyToClipboard(window.location.href, 'Portfolio link copied!')" class="btn btn-sm btn-outline-custom">
+                <i class="bi bi-share-fill me-1"></i> Share Portfolio
+            </button>
+            <button onclick="window.print()" class="btn btn-sm btn-brand-primary">
+                <i class="bi bi-printer-fill me-1"></i> Print / Download PDF
+            </button>
+        </div>
+    </div>
+
+    <!-- Main Portfolio Card -->
+    <div class="card border rounded-4 overflow-hidden mb-4" style="background: #211A3A; border-color: rgba(255, 255, 255, 0.14) !important;">
+        <!-- Profile Banner -->
+        <div class="p-4 p-md-5 text-white position-relative" style="background: linear-gradient(135deg, rgba(25, 19, 51, 0.95) 0%, rgba(33, 26, 58, 0.98) 100%); border-bottom: 1px solid rgba(255, 255, 255, 0.14);">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <div class="badge px-3 py-1 rounded-pill mb-2 border" style="background: rgba(34, 211, 238, 0.15); color: #22D3EE; border-color: rgba(34, 211, 238, 0.3) !important;">
+                        <i class="bi bi-check-circle-fill me-1"></i> Verified Placement Ready Profile
+                    </div>
+                    <h2 class="fw-bold mb-1 text-white" th:text="${portfolio.fullName}">Aryan Sharma</h2>
+                    <p class="text-secondary mb-2">
+                        <span th:text="${portfolio.degree}">B.Tech Computer Science</span> &bull; 
+                        <span th:text="${portfolio.college}">College of Engineering &amp; Technology</span> &bull; 
+                        Class of <span th:text="${portfolio.graduationYear}">2026</span>
+                    </p>
+                    <div class="d-flex flex-wrap gap-2 mt-3">
+                        <span class="badge px-3 py-2" style="background: rgba(34, 211, 238, 0.15); color: #22D3EE; border: 1px solid rgba(34, 211, 238, 0.3);">
+                            <i class="bi bi-code-square me-1"></i> Primary: <span th:text="${portfolio.preferredLanguage}">Java</span>
+                        </span>
+                        <span class="badge bg-success px-3 py-2">
+                            <i class="bi bi-shield-check me-1"></i> <span th:text="${portfolio.profileStrength}">Placement Ready</span>
+                        </span>
+                    </div>
+                </div>
+                <div class="col-md-4 text-md-end mt-3 mt-md-0">
+                    <div class="p-3 rounded-3 text-center card-elevated" style="background: #2B2150; border: 1px solid rgba(34, 211, 238, 0.3);">
+                        <div class="text-secondary small mb-1">Placement Readiness Index</div>
+                        <h1 class="fw-bold text-cyan mb-0" th:text="${portfolio.placementReadinessScore} + '%'">82.5%</h1>
+                        <span class="small text-secondary">Top 10% Candidate</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Metrics Grid -->
+        <div class="p-4 border-bottom" style="background: #191333; border-color: rgba(255, 255, 255, 0.14) !important;">
+            <div class="row g-3 text-center">
+                <div class="col-6 col-md-3">
+                    <div class="p-3 rounded-3 border card-elevated" style="background: #2B2150; border-color: rgba(255, 255, 255, 0.14) !important;">
+                        <div class="text-secondary small">Problems Solved</div>
+                        <h4 class="fw-bold text-white mb-0 mt-1" th:text="${portfolio.problemsSolved}">24</h4>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="p-3 rounded-3 border card-elevated" style="background: #2B2150; border-color: rgba(255, 255, 255, 0.14) !important;">
+                        <div class="text-secondary small">Current Streak</div>
+                        <h4 class="fw-bold text-warning mb-0 mt-1" th:text="${portfolio.streakDays} + ' Days'">12 Days</h4>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="p-3 rounded-3 border card-elevated" style="background: #2B2150; border-color: rgba(255, 255, 255, 0.14) !important;">
+                        <div class="text-secondary small">DSA Accuracy</div>
+                        <h4 class="fw-bold text-success mb-0 mt-1" th:text="${portfolio.accuracyPercent} + '%'">80.0%</h4>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="p-3 rounded-3 border card-elevated" style="background: #2B2150; border-color: rgba(255, 255, 255, 0.14) !important;">
+                        <div class="text-secondary small">Aptitude Score</div>
+                        <h4 class="fw-bold text-cyan mb-0 mt-1" th:text="${portfolio.aptitudeScore} + '%'">85.0%</h4>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="p-4 p-md-5">
+            <!-- Skill Mastery Meters -->
+            <div class="mb-5">
+                <h5 class="fw-bold text-white mb-3"><i class="bi bi-bar-chart-fill text-cyan me-2"></i> Verified Technical Skills</h5>
+                <div class="row g-3">
+                    <div th:each="entry : ${portfolio.skills}" class="col-md-6">
+                        <div class="p-3 rounded-3 border card-elevated" style="background: #2B2150; border-color: rgba(255, 255, 255, 0.14) !important;">
+                            <div class="d-flex justify-content-between small fw-bold mb-2">
+                                <span class="text-white" th:text="${entry.key}">Skill Name</span>
+                                <span class="text-cyan fw-bold" th:text="${entry.value} + '%'">90%</span>
+                            </div>
+                            <div class="progress" style="height: 8px; background: rgba(255, 255, 255, 0.08); border-radius: 4px;">
+                                <div class="progress-bar" role="progressbar" th:style="'width: ' + ${entry.value} + '%; background: linear-gradient(90deg, #22D3EE, #8B5CF6);'"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Earned Badges -->
+            <div class="mb-5">
+                <h5 class="fw-bold text-white mb-3"><i class="bi bi-award-fill text-warning me-2"></i> Earned Placement Badges</h5>
+                <div class="row g-3">
+                    <div th:each="b : ${portfolio.badges}" class="col-md-3 col-sm-6">
+                        <div class="card p-3 border rounded-3 text-center h-100 card-elevated" style="background: #2B2150; border-color: rgba(255, 255, 255, 0.14) !important;">
+                            <i th:class="'bi ' + ${b.icon} + ' fs-2 text-warning mb-2'"></i>
+                            <h6 class="fw-bold text-white mb-1" th:text="${b.name}">Badge Name</h6>
+                            <p class="text-secondary small mb-0" th:text="${b.description}">Badge description</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Verified Submissions -->
+            <div class="mb-5">
+                <h5 class="fw-bold text-white mb-3"><i class="bi bi-code-slash text-success me-2"></i> Recent Problem Submissions</h5>
+                <div class="table-responsive rounded-3 overflow-hidden border" style="border-color: rgba(255, 255, 255, 0.14) !important;">
+                    <table class="table table-hover align-middle mb-0" style="background: transparent;">
+                        <thead style="background: #2B2150;">
+                            <tr class="small text-uppercase" style="color: #F8FAFC;">
+                                <th style="background: #2B2150; color: #F8FAFC; border-bottom: 1.5px solid rgba(255, 255, 255, 0.14);">Problem Title</th>
+                                <th style="background: #2B2150; color: #F8FAFC; border-bottom: 1.5px solid rgba(255, 255, 255, 0.14);">Difficulty</th>
+                                <th style="background: #2B2150; color: #F8FAFC; border-bottom: 1.5px solid rgba(255, 255, 255, 0.14);">Language</th>
+                                <th style="background: #2B2150; color: #F8FAFC; border-bottom: 1.5px solid rgba(255, 255, 255, 0.14);">Status</th>
+                                <th style="background: #2B2150; color: #F8FAFC; border-bottom: 1.5px solid rgba(255, 255, 255, 0.14);">Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="sub : ${portfolio.recentSubmissions}" style="border-bottom: 1px solid rgba(255, 255, 255, 0.08);">
+                                <td><span class="fw-bold text-white" th:text="${sub.problemTitle}">Two Sum</span></td>
+                                <td>
+                                    <span th:if="${sub.difficulty != null && sub.difficulty.equalsIgnoreCase('Easy')}" class="badge badge-easy">Easy</span>
+                                    <span th:if="${sub.difficulty != null && sub.difficulty.equalsIgnoreCase('Medium')}" class="badge badge-medium">Medium</span>
+                                    <span th:if="${sub.difficulty != null && sub.difficulty.equalsIgnoreCase('Hard')}" class="badge badge-hard">Hard</span>
+                                </td>
+                                <td class="text-secondary" th:text="${sub.language}">Java</td>
+                                <td><span class="badge bg-success" th:text="${sub.status}">Accepted</span></td>
+                                <td class="text-secondary small" th:text="${sub.submittedAt}">Recent</td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(portfolio.recentSubmissions)}">
+                                <td colspan="5" class="text-center py-4 text-secondary">
+                                    No submissions recorded yet. Start solving daily problems!
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Academic Papers Generated -->
+            <div th:if="${not #lists.isEmpty(portfolio.generatedPapers)}">
+                <h5 class="fw-bold text-white mb-3"><i class="bi bi-journal-check text-cyan me-2"></i> Academic Papers &amp; Study Sets</h5>
+                <div class="row g-3">
+                    <div th:each="paper : ${portfolio.generatedPapers}" class="col-md-6">
+                        <div class="p-3 rounded-3 border d-flex justify-content-between align-items-center card-elevated" style="background: #2B2150; border-color: rgba(255, 255, 255, 0.14) !important;">
+                            <div>
+                                <h6 class="fw-bold mb-1 text-white" th:text="${paper.title}">Paper Title</h6>
+                                <span class="text-secondary small" th:text="${paper.subject} + ' • ' + ${paper.questionCount} + ' Questions'">Data Structures</span>
+                            </div>
+                            <span class="badge badge-medium small" th:text="${paper.difficulty}">Medium</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

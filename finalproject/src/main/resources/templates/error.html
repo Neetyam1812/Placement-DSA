@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Notice')}"></head>
+<body>
+
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="container py-5 my-auto text-center max-w-700">
+    <div class="card p-5 border shadow-sm rounded-4 bg-white">
+        <div class="badge bg-warning bg-opacity-10 text-warning p-3 rounded-circle mx-auto mb-3 fs-2">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+        </div>
+        <h3 class="fw-bold mb-2">Something needs your attention</h3>
+        <p class="text-muted mb-4" th:text="${errorMessage != null ? errorMessage : 'The requested page or resource could not be found or processed.'}">
+            The requested page or resource could not be found or processed.
+        </p>
+        <div class="d-flex justify-content-center gap-3">
+            <a href="javascript:history.back()" class="btn btn-outline-custom"><i class="bi bi-arrow-left me-1"></i> Go Back</a>
+            <a th:href="@{/dashboard}" class="btn btn-brand-primary">Return to Dashboard</a>
+        </div>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

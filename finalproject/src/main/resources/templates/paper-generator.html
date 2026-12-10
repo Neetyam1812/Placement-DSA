@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('AI Academic Paper Generator')}"></head>
+<body>
+
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="dashboard-layout">
+    <aside th:replace="~{fragments/layout :: sidebar('generator')}"></aside>
+
+    <main class="main-content">
+        <div class="container-fluid max-w-1000">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-2 border-bottom">
+                <div>
+                    <h3 class="fw-bold mb-1"><i class="bi bi-magic text-primary me-2"></i> AI Academic Paper Generator</h3>
+                    <p class="text-muted mb-0 small">Create customized college practice papers, mid-terms, and question banks in seconds.</p>
+                </div>
+            </div>
+
+            <!-- STEP 0: LANGUAGE SELECTION FIRST -->
+            <div id="languageSelectionSection" class="card p-4 p-md-5 border shadow-sm rounded-4 bg-white mb-4">
+                <div class="text-center mb-4">
+                    <span class="badge bg-primary bg-opacity-10 text-primary px-3 py-2 rounded-pill mb-2 fw-semibold">Step 0 / Initial Step</span>
+                    <h3 class="fw-bold text-dark">What language should your paper use?</h3>
+                    <p class="text-muted small">Select the medium of instruction for generated questions, explanations, and instructions.</p>
+                </div>
+
+                <div class="row g-3 justify-content-center mb-4">
+                    <!-- English -->
+                    <div class="col-6 col-md-3">
+                        <div class="card p-4 text-center border-2 rounded-4 h-100 lang-card active cursor-pointer" data-lang="English">
+                            <div class="fs-1 mb-2">🇬🇧</div>
+                            <h5 class="fw-bold text-dark mb-1">English</h5>
+                            <span class="badge bg-primary text-white small">Selected ✓</span>
+                        </div>
+                    </div>
+
+                    <!-- Hindi -->
+                    <div class="col-6 col-md-3">
+                        <div class="card p-4 text-center border rounded-4 h-100 lang-card cursor-pointer" data-lang="Hindi">
+                            <div class="fs-1 mb-2">🇮🇳</div>
+                            <h5 class="fw-bold text-dark mb-1">Hindi</h5>
+                            <div class="text-muted small">हिंदी</div>
+                        </div>
+                    </div>
+
+                    <!-- Gujarati -->
+                    <div class="col-6 col-md-3">
+                        <div class="card p-4 text-center border rounded-4 h-100 lang-card cursor-pointer" data-lang="Gujarati">
+                            <div class="fs-1 mb-2">🇮🇳</div>
+                            <h5 class="fw-bold text-dark mb-1">Gujarati</h5>
+                            <div class="text-muted small">ગુજરાતી</div>
+                        </div>
+                    </div>
+
+                    <!-- Other Language -->
+                    <div class="col-6 col-md-3">
+                        <div class="card p-4 text-center border rounded-4 h-100 lang-card cursor-pointer" data-lang="Other">
+                            <div class="fs-1 mb-2">🌐</div>
+                            <h5 class="fw-bold text-dark mb-1">Other</h5>
+                            <div class="text-muted small">Custom Language</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="otherLanguageInputGroup" class="mb-4 d-none">
+                    <label class="form-label fw-semibold small text-muted">Specify Language Name:</label>
+                    <input type="text" id="customLanguageInput" class="form-control" placeholder="e.g. Marathi, Tamil, Telugu, Spanish">
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+                    <span class="text-muted small">Selected Language: <strong id="currentLangDisplay" class="text-primary">English ✓</strong></span>
+                    <button type="button" id="continueToWizardBtn" class="btn btn-brand-primary px-4 py-2">
+                        Continue to Paper Settings &rarr;
+                    </button>
+                </div>
+            </div>
+
+            <!-- 4-STEP WIZARD PROGRESS BAR (Hidden initially until language is confirmed) -->
+            <div id="wizardContainer" class="d-none">
+                <div class="wizard-progress">
+                    <div class="wizard-step active" id="step-indicator-1">
+                        <div class="wizard-bubble">1</div>
+                        <span class="small fw-semibold text-muted">Academic Details</span>
+                    </div>
+                    <div class="wizard-step" id="step-indicator-2">
+                        <div class="wizard-bubble">2</div>
+                        <span class="small fw-semibold text-muted">Paper Settings</span>
+                    </div>
+                    <div class="wizard-step" id="step-indicator-3">
+                        <div class="wizard-bubble">3</div>
+                        <span class="small fw-semibold text-muted">Question Types</span>
+                    </div>
+                    <div class="wizard-step" id="step-indicator-4">
+                        <div class="wizard-bubble">4</div>
+                        <span class="small fw-semibold text-muted">Review & Generate</span>
+                    </div>
+                </div>
+
+                <!-- Wizard Step Panels -->
+                <div class="card p-4 p-md-5 border shadow-sm rounded-4 bg-white mb-4 position-relative">
+                    
+                    <!-- STEP 1: Academic Details -->
+                    <div class="wizard-panel" id="wizard-step-1">
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <h4 class="fw-bold text-dark mb-0">Step 1 — Academic Details</h4>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" id="changeLanguageBtn"><i class="bi bi-globe me-1"></i> Change Language (<span id="wizardLangBadge">English</span>)</button>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold small text-muted">Academic Level *</label>
+                            <select id="academicLevelSelect" class="form-select">
+                                <option value="Undergraduate" selected>Undergraduate (B.Tech / B.E. / B.Sc / BCA)</option>
+                                <option value="Postgraduate">Postgraduate (M.Tech / MCA / M.Sc)</option>
+                                <option value="Diploma">Diploma (Polytechnic / Technical Diploma)</option>
+                                <option value="Other">Competitive Exam Preparation / Other</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold small text-muted">Subject / Course *</label>
+                            <input type="text" id="subjectInput" class="form-control" value="Data Structures" placeholder="e.g. Data Structures, Operating Systems, Computer Networks, DBMS">
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold small text-muted">Specific Topic(s) *</label>
+                            <input type="text" id="topicInput" class="form-control" value="Binary Search Trees" placeholder="e.g. Binary Search Trees, Graph Algorithms, Dynamic Programming">
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold small text-muted">Institution / College Name</label>
+                            <input type="text" id="institutionInput" class="form-control" value="DEPARTMENT OF COMPUTER SCIENCE & ENGINEERING" placeholder="e.g. Department of Computer Science & Engineering">
+                        </div>
+                    </div>
+
+                    <!-- STEP 2: Paper Settings -->
+                    <div class="wizard-panel d-none" id="wizard-step-2">
+                        <h4 class="fw-bold text-dark mb-4">Step 2 — Paper Settings</h4>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold small text-muted d-block">Difficulty Level</label>
+                            <div class="btn-group w-100" role="group">
+                                <input type="radio" class="btn-check" name="difficulty" id="diff-easy" value="Easy">
+                                <label class="btn btn-outline-success py-2" for="diff-easy"><i class="bi bi-circle-fill small me-1"></i> Easy</label>
+
+                                <input type="radio" class="btn-check" name="difficulty" id="diff-medium" value="Medium" checked>
+                                <label class="btn btn-outline-warning py-2 text-dark" for="diff-medium"><i class="bi bi-circle-half small me-1"></i> Medium</label>
+
+                                <input type="radio" class="btn-check" name="difficulty" id="diff-hard" value="Hard">
+                                <label class="btn btn-outline-danger py-2" for="diff-hard"><i class="bi bi-circle-fill small me-1"></i> Hard</label>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold small text-muted d-block">Paper Type</label>
+                            <div class="row g-2">
+                                <div class="col-6 col-md">
+                                    <input type="radio" class="btn-check" name="paperType" id="pt-practice" value="Practice Paper" checked>
+                                    <label class="btn btn-outline-custom w-100 py-2 small" for="pt-practice">Practice</label>
+                                </div>
+                                <div class="col-6 col-md">
+                                    <input type="radio" class="btn-check" name="paperType" id="pt-mock" value="Mock Exam">
+                                    <label class="btn btn-outline-custom w-100 py-2 small" for="pt-mock">Mock Exam</label>
+                                </div>
+                                <div class="col-6 col-md">
+                                    <input type="radio" class="btn-check" name="paperType" id="pt-assignment" value="Assignment">
+                                    <label class="btn btn-outline-custom w-100 py-2 small" for="pt-assignment">Assignment</label>
+                                </div>
+                                <div class="col-6 col-md">
+                                    <input type="radio" class="btn-check" name="paperType" id="pt-quiz" value="Quiz">
+                                    <label class="btn btn-outline-custom w-100 py-2 small" for="pt-quiz">Quiz</label>
+                                </div>
+                                <div class="col-6 col-md">
+                                    <input type="radio" class="btn-check" name="paperType" id="pt-qbank" value="Question Bank">
+                                    <label class="btn btn-outline-custom w-100 py-2 small" for="pt-qbank">Question Bank</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold small text-muted">Number of Questions</label>
+                                <select id="questionCountSelect" class="form-select">
+                                    <option value="10" selected>10 Questions</option>
+                                    <option value="20">20 Questions</option>
+                                    <option value="30">30 Questions</option>
+                                    <option value="40">40 Questions</option>
+                                    <option value="custom">Custom</option>
+                                </select>
+                                <input type="number" id="customQuestionCountInput" class="form-control mt-2 d-none" value="15" min="5" max="50">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold small text-muted">Total Marks</label>
+                                <input type="number" id="totalMarksInput" class="form-control" value="50" min="10" max="100">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- STEP 3: Question Configuration -->
+                    <div class="wizard-panel d-none" id="wizard-step-3">
+                        <h4 class="fw-bold text-dark mb-4">Step 3 — Question Configuration</h4>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold small text-muted d-block">Select Question Types</label>
+                            <div class="row g-2">
+                                <div class="col-md-6">
+                                    <div class="form-check p-3 border rounded-3 bg-light">
+                                        <input class="form-check-input ms-0 me-2" type="checkbox" name="questionTypes" value="MCQ" id="qt-mcq" checked>
+                                        <label class="form-check-label fw-semibold" for="qt-mcq">☑ Multiple Choice Questions (MCQ)</label>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-check p-3 border rounded-3 bg-light">
+                                        <input class="form-check-input ms-0 me-2" type="checkbox" name="questionTypes" value="Short Answer" id="qt-short" checked>
+                                        <label class="form-check-label fw-semibold" for="qt-short">☑ Short Answer Questions</label>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-check p-3 border rounded-3 bg-light">
+                                        <input class="form-check-input ms-0 me-2" type="checkbox" name="questionTypes" value="Long Answer" id="qt-long">
+                                        <label class="form-check-label fw-semibold" for="qt-long">☐ Long Analytical Answer</label>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-check p-3 border rounded-3 bg-light">
+                                        <input class="form-check-input ms-0 me-2" type="checkbox" name="questionTypes" value="Coding Question" id="qt-code" checked>
+                                        <label class="form-check-label fw-semibold" for="qt-code">☑ Coding / Problem Solving</label>
+                                    </div>
+                                </div>
+                                <div class="col-12">
+                                    <div class="form-check p-3 border rounded-3 bg-light">
+                                        <input class="form-check-input ms-0 me-2" type="checkbox" name="questionTypes" value="Case Study" id="qt-case">
+                                        <label class="form-check-label fw-semibold" for="qt-case">☐ Case Study / Scenario Analysis</label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold small text-muted">Exam Duration (Minutes)</label>
+                                <input type="number" id="durationInput" class="form-control" value="60" min="15" max="180">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold small text-muted">Citation & Reference Style</label>
+                                <select id="citationStyleSelect" class="form-select">
+                                    <option value="IEEE" selected>IEEE Standard</option>
+                                    <option value="APA">APA 7th Edition</option>
+                                    <option value="MLA">MLA 9th Edition</option>
+                                    <option value="None">None</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- STEP 4: Review & Generate -->
+                    <div class="wizard-panel d-none" id="wizard-step-4">
+                        <h4 class="fw-bold text-dark mb-3">Step 4 — Review & AI Generation</h4>
+                        <p class="text-muted small mb-4">Please verify your academic paper specifications before launching generation.</p>
+
+                        <div class="bg-light p-4 rounded-4 border mb-4">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <div class="text-muted small">Selected Language:</div>
+                                    <strong id="summaryLanguage" class="text-primary">English</strong>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="text-muted small">Academic Level:</div>
+                                    <strong id="summaryLevel" class="text-dark">Undergraduate</strong>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="text-muted small">Subject & Topic:</div>
+                                    <span><strong id="summarySubject">Data Structures</strong> • <strong id="summaryTopic">Binary Search Trees</strong></span>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="text-muted small">Difficulty & Paper Type:</div>
+                                    <span><span id="summaryDifficulty" class="badge badge-medium">Medium</span> • <strong id="summaryPaperType">Practice Paper</strong></span>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="text-muted small">Questions:</div>
+                                    <strong id="summaryQuestions" class="text-primary">10 Questions</strong>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="text-muted small">Total Marks:</div>
+                                    <strong id="summaryMarks" class="text-primary">50 Marks</strong>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="text-muted small">Duration:</div>
+                                    <strong id="summaryDuration" class="text-primary">60 Minutes</strong>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Navigation Controls -->
+                    <div class="d-flex justify-content-between align-items-center mt-5 pt-3 border-top">
+                        <button type="button" id="wizardPrevBtn" class="btn btn-outline-custom d-none"><i class="bi bi-arrow-left me-1"></i> Back</button>
+                        <button type="button" id="wizardNextBtn" class="btn btn-brand-primary ms-auto">Next Step <i class="bi bi-arrow-right ms-1"></i></button>
+                        <button type="button" id="wizardGenerateBtn" class="btn btn-brand-purple btn-lg d-none px-4"><i class="bi bi-magic me-2"></i> Generate Paper</button>
+                    </div>
+
+                    <!-- Multi-Stage Checklist Loading Overlay -->
+                    <div id="generationLoadingOverlay" class="position-absolute top-0 start-0 w-100 h-100 bg-white bg-opacity-95 rounded-4 d-flex flex-column align-items-center justify-content-center d-none" style="z-index: 10;">
+                        <div class="spinner-border text-primary mb-3" style="width: 3rem; height: 3rem;" role="status"></div>
+                        <h5 class="fw-bold text-dark mb-3">Creating your paper...</h5>
+                        <div class="text-start small text-muted font-monospace" style="line-height: 2;">
+                            <div id="chk-1" class="text-success fw-bold">✓ Reading requirements</div>
+                            <div id="chk-2" class="text-muted">○ Generating questions</div>
+                            <div id="chk-3" class="text-muted">○ Balancing difficulty</div>
+                            <div id="chk-4" class="text-muted">○ Checking duplicates</div>
+                            <div id="chk-5" class="text-muted">○ Checking marks</div>
+                            <div id="chk-6" class="text-muted">○ Preparing paper</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- EMBEDDED PAPER HISTORY SECTION (No duplicate menus) -->
+            <div class="card p-4 border shadow-sm rounded-4 bg-white mt-4" id="history">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold text-dark mb-0"><i class="bi bi-journal-text text-primary me-2"></i> My Recent Papers</h5>
+                    <span class="badge bg-light text-muted" th:text="${#lists.size(recentPapers)} + ' Papers Saved'">3 Papers Saved</span>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light small text-muted text-uppercase">
+                            <tr>
+                                <th>#</th>
+                                <th>Subject & Topic</th>
+                                <th>Difficulty</th>
+                                <th>Questions</th>
+                                <th>Marks</th>
+                                <th style="text-align: right;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="paper, iter : ${recentPapers}">
+                                <td class="text-muted fw-bold" th:text="${iter.count}">1</td>
+                                <td>
+                                    <a th:href="@{'/paper-preview/' + ${paper.id}}" class="fw-bold text-dark text-decoration-none" th:text="${paper.title}">Data Structures — Binary Search Trees</a>
+                                    <div class="text-muted small" th:text="${paper.academicLevel} + ' • ' + ${paper.subject}">Undergraduate • Data Structures</div>
+                                </td>
+                                <td>
+                                    <span th:if="${paper.difficulty != null && paper.difficulty.equalsIgnoreCase('Easy')}" class="badge badge-easy">Easy</span>
+                                    <span th:if="${paper.difficulty != null && paper.difficulty.equalsIgnoreCase('Medium')}" class="badge badge-medium">Medium</span>
+                                    <span th:if="${paper.difficulty != null && paper.difficulty.equalsIgnoreCase('Hard')}" class="badge badge-hard">Hard</span>
+                                </td>
+                                <td th:text="${paper.questionCount} + ' Qs'">10 Qs</td>
+                                <td th:text="${paper.totalMarks} + ' M'">50 M</td>
+                                <td style="text-align: right;">
+                                    <a th:href="@{'/paper-preview/' + ${paper.id}}" class="btn btn-sm btn-outline-primary"><i class="bi bi-eye me-1"></i> View Paper</a>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(recentPapers)}">
+                                <td colspan="6" class="text-center py-4 text-muted">
+                                    No generated papers yet. Select your language and generate your first paper above!
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+<script th:src="@{/js/paper-generator.js}"></script>
+</body>
+</html>

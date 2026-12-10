@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Manage Aptitude — Admin')}"></head>
+<body class="bg-light">
+
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="container py-4 max-w-1200">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-2 border-bottom gap-2">
+        <div>
+            <h3 class="fw-bold mb-1"><i class="bi bi-patch-question text-warning me-2"></i> Manage Aptitude Assessments</h3>
+            <p class="text-muted small mb-0">Configure campus placement aptitude test modules and add verified MCQs (<span th:text="${questionsCount != null ? questionsCount : 0}">0</span> in bank).</p>
+        </div>
+        <div class="d-flex gap-2">
+            <button class="btn btn-brand-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addAptitudeQuestionModal">
+                <i class="bi bi-plus-circle me-1"></i> Add Aptitude Question
+            </button>
+            <a th:href="@{/admin}" class="btn btn-sm btn-outline-custom"><i class="bi bi-arrow-left"></i> Admin Dashboard</a>
+        </div>
+    </div>
+
+    <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show py-2 small mb-3" role="alert">
+        <i class="bi bi-check-circle-fill me-1"></i> <span th:text="${successMessage}">Question saved.</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <!-- Aptitude Modules Table -->
+    <div class="card border shadow-sm rounded-4 overflow-hidden bg-white mb-4">
+        <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+            <h5 class="fw-bold mb-0">Aptitude Test Bank</h5>
+            <span class="badge bg-light text-muted" th:text="${#lists.size(tests)} + ' Tests Active'">4 Tests Active</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light small text-muted text-uppercase">
+                    <tr>
+                        <th>ID</th>
+                        <th>Title &amp; Description</th>
+                        <th>Category</th>
+                        <th>Questions</th>
+                        <th>Duration</th>
+                        <th>Difficulty</th>
+                        <th style="text-align: right;">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="t : ${tests}">
+                        <td class="text-muted fw-bold" th:text="${t.id}">1</td>
+                        <td>
+                            <div class="fw-bold text-dark" th:text="${t.title}">Comprehensive Placement Aptitude Test</div>
+                            <div class="text-muted small" th:text="${t.description}">Full mock assessment covering quantitative, logical, and verbal topics.</div>
+                        </td>
+                        <td><span class="badge badge-tag" th:text="${t.category}">Comprehensive</span></td>
+                        <td th:text="${t.totalQuestions} + ' MCQs'">15 MCQs</td>
+                        <td th:text="${t.durationMinutes} + ' Mins'">20 Mins</td>
+                        <td>
+                            <span th:if="${t.difficulty == 'Easy'}" class="badge badge-easy">Easy</span>
+                            <span th:if="${t.difficulty == 'Medium'}" class="badge badge-medium">Medium</span>
+                            <span th:if="${t.difficulty == 'Hard'}" class="badge badge-hard">Hard</span>
+                        </td>
+                        <td style="text-align: right;">
+                            <a th:href="@{'/aptitude/test/' + ${t.id}}" class="btn btn-sm btn-outline-primary"><i class="bi bi-eye"></i> Preview Test</a>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Add Aptitude Question Modal -->
+<div class="modal fade" id="addAptitudeQuestionModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title fw-bold">Add Aptitude MCQ Question</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form th:action="@{/admin/aptitude/questions/save}" method="post">
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small">Category *</label>
+                            <select name="category" class="form-select">
+                                <option value="Quantitative">Quantitative</option>
+                                <option value="Logical">Logical</option>
+                                <option value="Verbal">Verbal</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small">Difficulty *</label>
+                            <select name="difficulty" class="form-select">
+                                <option value="Easy">Easy</option>
+                                <option value="Medium" selected>Medium</option>
+                                <option value="Hard">Hard</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small">Sub-Topic</label>
+                            <input type="text" name="subTopic" class="form-control" placeholder="e.g. Probability">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-bold small">Question Statement *</label>
+                            <textarea name="question" class="form-control" rows="2" required></textarea>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small">Option A *</label>
+                            <input type="text" name="optionA" class="form-control" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small">Option B *</label>
+                            <input type="text" name="optionB" class="form-control" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small">Option C *</label>
+                            <input type="text" name="optionC" class="form-control" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small">Option D *</label>
+                            <input type="text" name="optionD" class="form-control" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small">Correct Option *</label>
+                            <select name="correctOption" class="form-select">
+                                <option value="A">A</option>
+                                <option value="B">B</option>
+                                <option value="C">C</option>
+                                <option value="D">D</option>
+                            </select>
+                        </div>
+                        <div class="col-md-8">
+                            <label class="form-label fw-bold small">Explanation</label>
+                            <input type="text" name="explanation" class="form-control" placeholder="Short explanation for review mode">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-brand-primary">Publish Question</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

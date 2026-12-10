@@ -1,0 +1,16 @@
+# Secrets & Local Environment
+.env
+.env.local
+
+# Maven & Build Artifacts
+target/
+*.log
+
+# Local Runtime Data
+data/*.trace.db
+data/*.lock.db
+
+# IDE / OS
+.DS_Store
+Thumbs.db
+*.iml

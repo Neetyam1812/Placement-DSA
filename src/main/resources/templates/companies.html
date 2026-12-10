@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Company Preparation')}"></head>
+<body>
+
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div th:class="${#authorization.expression('isAuthenticated()')} ? 'dashboard-layout' : 'container py-5'">
+    <aside sec:authorize="isAuthenticated()" th:replace="~{fragments/layout :: sidebar('companies')}"></aside>
+
+    <main th:class="${#authorization.expression('isAuthenticated()')} ? 'main-content' : ''">
+        <div class="container-fluid max-w-1200">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-2 border-bottom">
+                <div>
+                    <h3 class="fw-bold mb-1">Company-Specific Placement Paths</h3>
+                    <p class="text-muted mb-0 small">Practice according to specific interview patterns reported at top tech & service companies.</p>
+                </div>
+            </div>
+
+            <!-- Notice -->
+            <div class="alert alert-info py-2 small mb-4">
+                <i class="bi bi-shield-check me-1"></i> <strong>Notice:</strong> Curated practice roadmaps and algorithmic patterns inspired by campus interview experiences at major technology firms.
+            </div>
+
+            <!-- Company Cards Grid -->
+            <div class="row g-4">
+                <div th:each="c : ${companies}" class="col-md-6 col-lg-4">
+                    <div class="card h-100 border shadow-sm rounded-4 p-4 ed-card-interactive bg-white">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <div>
+                                <h4 class="fw-bold text-dark mb-1" th:text="${c.name}">Amazon</h4>
+                                <span class="badge bg-primary bg-opacity-10 text-primary" th:text="${c.preparationLevel} + ' Priority'">High Priority</span>
+                            </div>
+                            <div class="badge bg-light text-muted p-2 rounded-circle border">
+                                <i class="bi bi-building fs-4"></i>
+                            </div>
+                        </div>
+
+                        <p class="text-muted small mb-3" th:text="${c.description}">
+                            Company description goes here.
+                        </p>
+
+                        <div class="mb-4">
+                            <span class="small fw-semibold text-dark d-block mb-1">Key Topics:</span>
+                            <span class="text-muted small" th:text="${c.importantTopics}">Arrays, Trees, Graphs, DP</span>
+                        </div>
+
+                        <div class="mt-auto pt-3 border-top d-flex justify-content-between align-items-center">
+                            <span class="text-muted small"><i class="bi bi-code-slash me-1"></i> <span th:text="${c.practiceCount}">20</span> Questions</span>
+                            <a th:href="@{'/companies/' + ${c.slug}}" class="btn btn-sm btn-brand-primary">
+                                View Roadmap <i class="bi bi-arrow-right"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

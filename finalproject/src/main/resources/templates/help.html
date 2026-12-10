@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Help & Support')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="container py-5 max-w-1000">
+    <!-- Hero Header -->
+    <div class="text-center mb-5">
+        <span class="badge bg-primary bg-opacity-10 text-primary px-3 py-2 mb-3 rounded-pill">
+            <i class="bi bi-life-preserver me-1"></i> Support Center
+        </span>
+        <h1 class="fw-bold mb-3">Help &amp; Support</h1>
+        <p class="text-muted lead">Everything you need to get started and make the most of Placement DSA.</p>
+    </div>
+
+    <!-- Getting Started -->
+    <div class="card border shadow-sm rounded-4 mb-4">
+        <div class="card-body p-4">
+            <h4 class="fw-bold mb-4"><i class="bi bi-rocket-takeoff text-primary me-2"></i>Getting Started</h4>
+            <div class="row g-4">
+                <div class="col-md-4">
+                    <div class="text-center p-3">
+                        <div class="badge bg-primary bg-opacity-10 text-primary p-3 rounded-circle mb-3"><i class="bi bi-person-plus fs-4"></i></div>
+                        <h6 class="fw-bold">1. Create Your Account</h6>
+                        <p class="text-muted small">Register with your name, email, college details, and preferred programming language. It takes less than a minute.</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="text-center p-3">
+                        <div class="badge bg-success bg-opacity-10 text-success p-3 rounded-circle mb-3"><i class="bi bi-code-square fs-4"></i></div>
+                        <h6 class="fw-bold">2. Start Practicing</h6>
+                        <p class="text-muted small">Solve daily challenges, practice from the problem library, take aptitude tests, or start a mock interview session.</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="text-center p-3">
+                        <div class="badge bg-warning bg-opacity-10 text-warning p-3 rounded-circle mb-3"><i class="bi bi-graph-up-arrow fs-4"></i></div>
+                        <h6 class="fw-bold">3. Track Your Progress</h6>
+                        <p class="text-muted small">Monitor your streak, accuracy, placement readiness score, and get personalized study recommendations on your dashboard.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Platform Features -->
+    <div class="card border shadow-sm rounded-4 mb-4">
+        <div class="card-body p-4">
+            <h4 class="fw-bold mb-4"><i class="bi bi-stars text-primary me-2"></i>Platform Features</h4>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <div class="d-flex gap-3 p-3 bg-light rounded-3">
+                        <i class="bi bi-collection text-primary fs-4"></i>
+                        <div>
+                            <h6 class="fw-bold mb-1">DSA Problem Library</h6>
+                            <p class="text-muted small mb-0">Browse and solve curated DSA problems with difficulty filters (Easy, Medium, Hard), topic tags, and company associations. Get progressive hints and AI-powered code review.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="d-flex gap-3 p-3 bg-light rounded-3">
+                        <i class="bi bi-pencil-square text-warning fs-4"></i>
+                        <div>
+                            <h6 class="fw-bold mb-1">Aptitude Tests</h6>
+                            <p class="text-muted small mb-0">Take timed aptitude exams with 10 fresh questions per attempt covering Logical Reasoning, Verbal Ability, Quantitative Aptitude, and Mixed categories.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="d-flex gap-3 p-3 bg-light rounded-3">
+                        <i class="bi bi-person-video3 text-info fs-4"></i>
+                        <div>
+                            <h6 class="fw-bold mb-1">AI Mock Interview</h6>
+                            <p class="text-muted small mb-0">Practice with an AI interviewer that asks contextual follow-up questions, evaluates your answers, and provides a detailed score report at the end.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="d-flex gap-3 p-3 bg-light rounded-3">
+                        <i class="bi bi-file-earmark-text text-success fs-4"></i>
+                        <div>
+                            <h6 class="fw-bold mb-1">Paper Generator</h6>
+                            <p class="text-muted small mb-0">Generate academic question papers in English, Hindi, or Gujarati with configurable subjects, topics, difficulty levels, question types, and answer keys.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="d-flex gap-3 p-3 bg-light rounded-3">
+                        <i class="bi bi-graph-up text-primary fs-4"></i>
+                        <div>
+                            <h6 class="fw-bold mb-1">Progress Tracking</h6>
+                            <p class="text-muted small mb-0">View detailed analytics including problems solved, accuracy trends, topic mastery, difficulty breakdown, and a 7-day personalized study roadmap.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="d-flex gap-3 p-3 bg-light rounded-3">
+                        <i class="bi bi-award text-warning fs-4"></i>
+                        <div>
+                            <h6 class="fw-bold mb-1">Placement Analytics</h6>
+                            <p class="text-muted small mb-0">Analyze verified problems solved, Easy/Medium/Hard breakdown, aptitude scores, topic strengths, and suggested improvement areas.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Troubleshooting -->
+    <div class="card border shadow-sm rounded-4 mb-4">
+        <div class="card-body p-4">
+            <h4 class="fw-bold mb-4"><i class="bi bi-wrench text-primary me-2"></i>Troubleshooting</h4>
+            <div class="accordion" id="troubleshootingAccordion">
+                <div class="accordion-item border rounded-3 mb-2">
+                    <h2 class="accordion-header">
+                        <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#ts1">
+                            <i class="bi bi-lock text-danger me-2"></i> I can't log in to my account
+                        </button>
+                    </h2>
+                    <div id="ts1" class="accordion-collapse collapse" data-bs-parent="#troubleshootingAccordion">
+                        <div class="accordion-body text-muted small">
+                            Make sure you are using the correct username and password. Passwords are case-sensitive. If you just registered, try logging in with the exact credentials you used during registration. Clear your browser cache and cookies, then try again. If the problem persists, try using a different browser.
+                        </div>
+                    </div>
+                </div>
+                <div class="accordion-item border rounded-3 mb-2">
+                    <h2 class="accordion-header">
+                        <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#ts2">
+                            <i class="bi bi-terminal text-warning me-2"></i> My code is not running or producing errors
+                        </button>
+                    </h2>
+                    <div id="ts2" class="accordion-collapse collapse" data-bs-parent="#troubleshootingAccordion">
+                        <div class="accordion-body text-muted small">
+                            Ensure your code compiles correctly by checking for syntax errors. The platform supports Java, Python, C, and C++. Make sure you select the correct language before running. Your code runs in a sandboxed environment with time and memory limits. If your solution times out, try optimizing your algorithm. Check for infinite loops or excessive recursion.
+                        </div>
+                    </div>
+                </div>
+                <div class="accordion-item border rounded-3 mb-2">
+                    <h2 class="accordion-header">
+                        <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#ts3">
+                            <i class="bi bi-exclamation-triangle text-danger me-2"></i> A page is not loading or showing an error
+                        </button>
+                    </h2>
+                    <div id="ts3" class="accordion-collapse collapse" data-bs-parent="#troubleshootingAccordion">
+                        <div class="accordion-body text-muted small">
+                            Try refreshing the page (Ctrl+F5 for a hard refresh). Check your internet connection. If you see a 403 error, you may need to log in first. If you see a 500 error, the server may be temporarily unavailable — wait a moment and try again. Clear your browser cache if the issue persists.
+                        </div>
+                    </div>
+                </div>
+                <div class="accordion-item border rounded-3 mb-2">
+                    <h2 class="accordion-header">
+                        <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#ts4">
+                            <i class="bi bi-clock text-info me-2"></i> My aptitude exam submitted before I finished
+                        </button>
+                    </h2>
+                    <div id="ts4" class="accordion-collapse collapse" data-bs-parent="#troubleshootingAccordion">
+                        <div class="accordion-body text-muted small">
+                            Aptitude exams have a timer. When time expires, the exam is automatically submitted with your current answers. Make sure to manage your time effectively — you can mark questions for review and come back to them. Each new exam generates a fresh set of 10 questions, so you can always start another attempt.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Contact & Feedback -->
+    <div class="card border shadow-sm rounded-4">
+        <div class="card-body p-4 text-center">
+            <h4 class="fw-bold mb-3"><i class="bi bi-chat-dots text-primary me-2"></i>Need More Help?</h4>
+            <p class="text-muted mb-3">If you can't find the answer to your question, check our <a th:href="@{/faq}" class="text-primary fw-semibold">FAQ page</a> for commonly asked questions. The platform is continuously being improved based on student feedback.</p>
+            <a th:href="@{/faq}" class="btn btn-brand-primary px-4 py-2">
+                <i class="bi bi-question-circle me-1"></i> View FAQ
+            </a>
+        </div>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('AI Mock Interview')}"></head>
+<body>
+
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="dashboard-layout">
+    <aside th:replace="~{fragments/layout :: sidebar('interview')}"></aside>
+
+    <main class="main-content">
+        <div class="container-fluid max-w-1200">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-2 border-bottom">
+                <div>
+                    <h3 class="fw-bold mb-1"><i class="bi bi-camera-video-fill text-primary me-2"></i>AI Mock Interview Room</h3>
+                    <p class="text-muted mb-0 small">Practice realistic company-specific interview rounds with AI voice interaction and instant feedback.</p>
+                </div>
+            </div>
+
+            <!-- Setup Interview Form -->
+            <div class="card p-4 p-md-5 border shadow-sm rounded-4 mb-4 bg-white">
+                <h4 class="fw-bold text-dark mb-4"><i class="bi bi-gear-fill text-primary me-2"></i> Configure Your Interview Session</h4>
+
+                <form id="startInterviewForm">
+                    <div class="row g-4 mb-4">
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold text-muted small">Target Company</label>
+                            <select id="companySelect" class="form-select">
+                                <option value="Microsoft" selected>Microsoft</option>
+                                <option value="Google">Google</option>
+                                <option value="Amazon">Amazon</option>
+                                <option value="TCS">TCS</option>
+                                <option value="Infosys">Infosys</option>
+                                <option value="Wipro">Wipro</option>
+                                <option value="Accenture">Accenture</option>
+                                <option value="Capgemini">Capgemini</option>
+                                <option value="IBM">IBM</option>
+                                <option value="Deloitte">Deloitte</option>
+                                <option value="Adobe">Adobe</option>
+                                <option value="Flipkart">Flipkart</option>
+                                <option value="General">Other / General Interview</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold text-muted small">Round / Interview Type</label>
+                            <select id="roundSelect" class="form-select">
+                                <option value="Technical" selected>Technical Interview</option>
+                                <option value="DSA">DSA Coding Round</option>
+                                <option value="HR">HR Interview</option>
+                                <option value="CoreCS">Core Computer Science</option>
+                                <option value="ProblemSolving">Problem-Solving Round</option>
+                                <option value="SystemDesign">System Design</option>
+                                <option value="Comprehensive">Full Placement Mock Interview</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold text-muted small">Difficulty Level</label>
+                            <select id="difficultySelect" class="form-select">
+                                <option value="Easy">Easy — Beginner</option>
+                                <option value="Medium" selected>Medium — Standard Campus Placement</option>
+                                <option value="Hard">Hard — Advanced Interview</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row g-4 mb-4">
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold text-muted small">Interview Duration</label>
+                            <select id="durationSelect" class="form-select">
+                                <option value="10">10 minutes</option>
+                                <option value="20" selected>20 minutes</option>
+                                <option value="30">30 minutes</option>
+                                <option value="45">45 minutes</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold text-muted small">Interview Mode</label>
+                            <select id="modeSelect" class="form-select">
+                                <option value="voice" selected>🎤 Voice Interview</option>
+                                <option value="voice_transcript">🎤 Voice + Live Transcript</option>
+                                <option value="text">⌨️ Text Interview</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold text-muted small">AI Interviewer</label>
+                            <select id="avatarSelect" class="form-select bg-light" disabled>
+                                <option value="male" selected>👨‍💼 Alex Vance — Lead Technical Interviewer (Male)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="p-3 bg-light rounded-3 border mb-4">
+                        <h6 class="fw-bold text-dark mb-1"><i class="bi bi-info-circle text-primary me-1"></i> How it works:</h6>
+                        <ul class="text-muted small mb-0 ps-3">
+                            <li>The AI interviewer will speak questions aloud and listen to your answers via microphone.</li>
+                            <li>Answer naturally — the AI understands your response and asks relevant follow-up questions.</li>
+                            <li>Receive instant scoring across Technical Knowledge, Problem Solving, DSA, Communication, and Conceptual Clarity.</li>
+                            <li>Text interview mode is available if your microphone is unavailable.</li>
+                        </ul>
+                    </div>
+
+                    <button type="button" id="startInterviewBtn" class="btn btn-brand-primary btn-lg px-5">
+                        <i class="bi bi-play-circle-fill me-2"></i> Enter Interview Room
+                    </button>
+                </form>
+            </div>
+
+            <!-- Past Interviews History -->
+            <div th:if="${userInterviews != null and not #lists.isEmpty(userInterviews)}" class="card p-4 border shadow-sm rounded-4 bg-white">
+                <h5 class="fw-bold text-dark mb-3"><i class="bi bi-clock-history text-primary me-2"></i>Your Interview History</h5>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr class="small text-muted text-uppercase">
+                                <th>Company</th>
+                                <th>Round</th>
+                                <th>Difficulty</th>
+                                <th>Overall Score</th>
+                                <th>Result</th>
+                                <th>Date</th>
+                                <th style="text-align: right;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="inv : ${userInterviews}">
+                                <td class="fw-bold text-dark" th:text="${inv.companyName}">Microsoft</td>
+                                <td><span class="badge badge-tag" th:text="${inv.interviewType}">Technical</span></td>
+                                <td th:text="${inv.difficulty}">Medium</td>
+                                <td><span class="badge bg-success" th:text="${inv.overallScore} + '%'">77%</span></td>
+                                <td>
+                                    <span th:if="${inv.overallScore != null and inv.overallScore >= 75}" class="badge bg-success">PASS</span>
+                                    <span th:if="${inv.overallScore != null and inv.overallScore >= 50 and inv.overallScore < 75}" class="badge bg-warning text-dark">NEEDS IMPROVEMENT</span>
+                                    <span th:if="${inv.overallScore != null and inv.overallScore < 50}" class="badge bg-danger">FAIL</span>
+                                    <span th:if="${inv.overallScore == null}" class="badge bg-secondary">IN PROGRESS</span>
+                                </td>
+                                <td class="text-muted small" th:text="${inv.date != null ? #temporals.format(inv.date, 'MMM dd, yyyy') : 'Recent'}">Aug 30, 2026</td>
+                                <td style="text-align: right;">
+                                    <a th:href="@{'/mock-interview/' + ${inv.id}}" class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-eye me-1"></i>View
+                                    </a>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+
+<script>
+document.getElementById('startInterviewBtn').addEventListener('click', async () => {
+    const btn = document.getElementById('startInterviewBtn');
+    const company = document.getElementById('companySelect').value;
+    const round = document.getElementById('roundSelect').value;
+    const difficulty = document.getElementById('difficultySelect').value;
+    const duration = document.getElementById('durationSelect') ? document.getElementById('durationSelect').value : '20';
+    const mode = document.getElementById('modeSelect') ? document.getElementById('modeSelect').value : 'voice';
+
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Creating Interview Session...';
+
+    try {
+        const response = await fetch('/api/interview/start', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                companyName: company,
+                interviewType: round,
+                difficulty: difficulty,
+                duration: parseInt(duration),
+                interviewMode: mode
+            })
+        });
+
+        if (!response.ok) {
+            const errData = await response.json().catch(() => ({}));
+            throw new Error(errData.message || 'Failed to create interview session. Status: ' + response.status);
+        }
+
+        const data = await response.json();
+        if (data.success && data.interviewId) {
+            window.location.href = '/mock-interview/' + data.interviewId;
+        } else {
+            throw new Error(data.message || 'Interview creation failed. No interview ID returned.');
+        }
+    } catch (error) {
+        console.error('Interview creation error:', error);
+        if (window.showToast) {
+            window.showToast('Error', error.message, 'danger');
+        } else {
+            alert('Error: ' + error.message);
+        }
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-play-circle-fill me-2"></i> Enter Interview Room';
+    }
+});
+</script>
+</body>
+</html>

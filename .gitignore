@@ -1,0 +1,19 @@
+# Secrets & Local Environment
+.env
+.env.local
+.env.*
+!.env.example
+
+# Maven, Embedded Tooling & Archives
+target/
+maven/
+*.zip
+*.log
+
+# Local Runtime Data
+data/
+
+# IDE / OS
+.DS_Store
+Thumbs.db
+*.iml

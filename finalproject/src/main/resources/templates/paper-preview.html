@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="~{fragments/layout :: head(${paper.title})}"></head>
+
+<body>
+
+    <nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+    <div class="container py-4">
+        <!-- Top Action Toolbar (Website Controls - Hidden in Print) -->
+        <div class="card p-3 border shadow-sm rounded-4 mb-4 card-elevated no-print" style="background: #211A3A; border-color: rgba(255, 255, 255, 0.14) !important;">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                <div class="d-flex align-items-center gap-2">
+                    <a th:href="@{/my-papers}" class="btn btn-sm btn-outline-custom"><i class="bi bi-arrow-left"></i> My Papers</a>
+                    <span class="badge bg-primary px-3 py-2" th:text="${paper.paperType != null ? paper.paperType : 'Academic Examination Paper'}">Examination Paper</span>
+                    <span th:if="${paper.difficulty != null and paper.difficulty.equalsIgnoreCase('Easy')}" class="badge badge-easy">Easy</span>
+                    <span th:if="${paper.difficulty != null and paper.difficulty.equalsIgnoreCase('Medium')}" class="badge badge-medium">Medium</span>
+                    <span th:if="${paper.difficulty != null and paper.difficulty.equalsIgnoreCase('Hard')}" class="badge badge-hard">Hard</span>
+                    <span th:if="${paper.validationStatus != null}" class="badge bg-success bg-opacity-10 text-success border border-success"><i class="bi bi-shield-check me-1"></i> Verified Academic Content</span>
+                </div>
+
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <button onclick="window.print()" class="btn btn-sm btn-brand-primary"><i class="bi bi-printer-fill me-1"></i> Print / Save as PDF</button>
+                    <button th:if="${paper.questions != null and not #lists.isEmpty(paper.questions)}" id="toggleAnswerKeyBtn" class="btn btn-sm btn-outline-custom"><i class="bi bi-eye-fill me-1"></i> Show Answer Key</button>
+                    <a th:href="@{/paper-generator}" class="btn btn-sm btn-brand-purple"><i class="bi bi-plus-circle me-1"></i> Generate New Paper</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pure White Professional University Academic Examination Paper Document -->
+        <div class="exam-paper paper-document">
+            <!-- University Institutional Header Box -->
+            <div class="exam-paper-header">
+                <div class="exam-institution-name" th:text="${paper.institutionName != null ? paper.institutionName : 'DEPARTMENT OF COMPUTER SCIENCE & ENGINEERING'}">
+                    DEPARTMENT OF COMPUTER SCIENCE &amp; ENGINEERING
+                </div>
+                <div class="exam-paper-subtitle">
+                    ACADEMIC EXAMINATION &amp; TECHNICAL PLACEMENT EVALUATION
+                </div>
+                <h2 class="exam-paper-title" th:text="${paper.title}">
+                    Academic Examination Paper Title
+                </h2>
+
+                <!-- Official Exam Metadata Table -->
+                <div class="exam-paper-meta">
+                    <table>
+                        <tbody>
+                            <tr>
+                                <td class="meta-label">Course / Subject</td>
+                                <td class="meta-value" th:text="${paper.subject}">Data Structures</td>
+                                <td class="meta-label">Time Allowed</td>
+                                <td class="meta-value" th:text="${paper.durationMinutes != null ? paper.durationMinutes + ' Minutes' : '60 Minutes'}">60 Minutes</td>
+                            </tr>
+                            <tr>
+                                <td class="meta-label">Topic / Unit</td>
+                                <td class="meta-value" th:text="${paper.topic}">Binary Search Trees</td>
+                                <td class="meta-label">Maximum Marks</td>
+                                <td class="meta-value" th:text="${paper.totalMarks != null ? paper.totalMarks + ' Marks' : '50 Marks'}">50 Marks</td>
+                            </tr>
+                            <tr>
+                                <td class="meta-label">Academic Level</td>
+                                <td class="meta-value" th:text="${paper.academicLevel}">Undergraduate</td>
+                                <td class="meta-label">Difficulty Level</td>
+                                <td class="meta-value" th:text="${paper.difficulty}">Medium</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- General Instructions -->
+            <div class="exam-instructions">
+                <div class="exam-instructions-title">
+                    <i class="bi bi-info-circle me-1 no-print"></i> General Instructions:
+                </div>
+                <ol class="exam-instructions-list">
+                    <li>All questions are compulsory. Figures to the right indicate full marks assigned to each question.</li>
+                    <li><strong>Section A</strong> comprises Multiple Choice Questions. Select the single best answer for each question.</li>
+                    <li><strong>Section B</strong> comprises Conceptual and Short Answer Questions. Formulate precise theoretical and analytical explanations.</li>
+                    <li><strong>Section C</strong> comprises Long Answer, Problem-Solving, and Coding Questions. State time and auxiliary space complexity bounds alongside your implementation.</li>
+                    <li>Assume suitable system boundaries and input constraints wherever necessary. Use of non-programmable calculators is permitted if required.</li>
+                </ol>
+                <div th:if="${paper.instructions != null and not #strings.isEmpty(paper.instructions)}" class="exam-instructions-custom">
+                    <strong>Specific Notes:</strong> <span th:text="${paper.instructions}">Custom instructions</span>
+                </div>
+            </div>
+
+            <!-- Examination Questions Container -->
+            <div th:if="${paper.questions != null and not #lists.isEmpty(paper.questions)}" class="exam-questions-container">
+                <div th:each="q, iter : ${paper.questions}" class="exam-question">
+
+                    <!-- Section Header Banner when section changes or on first question of section -->
+                    <div th:if="${iter.first or !q.sectionName.equals(paper.questions[iter.index - 1].sectionName)}" class="exam-section">
+                        <span class="exam-section-title" th:text="${q.sectionName}">SECTION A — MULTIPLE CHOICE QUESTIONS</span>
+                    </div>
+
+                    <div class="exam-question-header">
+                        <div class="exam-question-text">
+                            <span class="exam-question-number">Q<span th:text="${q.questionNumber}">1</span>.</span>
+                            <span th:text="${q.questionText}">Question text</span>
+                        </div>
+                        <div class="exam-marks">
+                            [<span th:text="${q.marks}">2</span> Marks]
+                        </div>
+                    </div>
+
+                    <!-- MCQ Options (Highest Priority) -->
+                    <div th:if="${q.options != null and not #lists.isEmpty(q.options)}" class="exam-options">
+                        <div th:each="opt : ${q.options}" class="exam-option">
+                            <span class="exam-option-text" th:text="${opt}">A. Option text</span>
+                        </div>
+                    </div>
+
+                    <!-- Sample Answer / Solution Guidance Box (Toggleable via button) -->
+                    <div class="exam-answer-key d-none">
+                        <div class="exam-answer-header">
+                            <i class="bi bi-check2-circle me-1 no-print"></i> <strong>Solution &amp; Marking Scheme:</strong>
+                        </div>
+                        <div th:if="${q.correctAnswer}" class="exam-answer-correct">
+                            <strong>Correct Answer:</strong> <span th:text="${q.correctAnswer}">Option A</span>
+                        </div>
+                        <div th:if="${q.sampleAnswer}" class="exam-answer-explanation">
+                            <strong>Model Implementation / Proof:</strong>
+                            <pre class="exam-code-block" th:text="${q.sampleAnswer}">Solution code</pre>
+                        </div>
+                        <div th:if="${q.explanation}" class="exam-answer-explanation">
+                            <strong>Evaluation Notes:</strong>
+                            <span th:text="${q.explanation}">Explanation notes</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- End of Paper Marker -->
+                <div class="exam-footer">
+                    *** END OF QUESTION PAPER ***
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+    <div th:replace="~{fragments/layout :: scripts}"></div>
+    <script th:src="@{/js/paper-generator.js}"></script>
+
+    <script>
+        const toggleBtn = document.getElementById('toggleAnswerKeyBtn');
+        if (toggleBtn) {
+            toggleBtn.addEventListener('click', () => {
+                const boxes = document.querySelectorAll('.exam-answer-key');
+                if (boxes.length > 0) {
+                    boxes.forEach(b => b.classList.toggle('d-none'));
+                    const isVisible = !boxes[0].classList.contains('d-none');
+                    toggleBtn.innerHTML = isVisible
+                        ? '<i class="bi bi-eye-slash-fill me-1"></i> Hide Answer Key'
+                        : '<i class="bi bi-eye-fill me-1"></i> Show Answer Key';
+                }
+            });
+        }
+    </script>
+</body>
+
+</html>

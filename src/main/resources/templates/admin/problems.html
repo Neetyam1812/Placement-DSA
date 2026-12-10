@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Manage Problems')}"></head>
+<body class="bg-light">
+
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="container py-4 max-w-1200">
+    <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
+        <div class="d-flex align-items-center gap-3">
+            <a th:href="@{/admin}" class="btn btn-sm btn-outline-custom"><i class="bi bi-arrow-left"></i> Admin Console</a>
+            <div>
+                <h3 class="fw-bold mb-0">Manage DSA Problems</h3>
+                <p class="text-muted mb-0 small">Create, publish, unpublish (Draft), and manage coding problems</p>
+            </div>
+        </div>
+        <button class="btn btn-brand-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addProblemModal">
+            <i class="bi bi-plus-circle me-1"></i> Add New Problem
+        </button>
+    </div>
+
+    <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show py-2 small mb-3" role="alert">
+        <i class="bi bi-check-circle-fill me-1"></i> <span th:text="${successMessage}">Saved.</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <!-- Problems Table -->
+    <div class="card border shadow-sm rounded-4 overflow-hidden bg-white">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr class="small text-muted text-uppercase">
+                        <th>#</th>
+                        <th>Problem Title</th>
+                        <th>Topic</th>
+                        <th>Difficulty</th>
+                        <th>Visibility</th>
+                        <th>Target Complexities</th>
+                        <th style="text-align: right;">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="p, iter : ${problems}">
+                        <td class="text-muted fw-bold" th:text="${iter.count}">1</td>
+                        <td>
+                            <div class="fw-bold text-dark" th:text="${p.title}">Two Sum</div>
+                            <span class="text-muted small">Slug: <code th:text="${p.slug}">two-sum</code></span>
+                        </td>
+                        <td><span class="badge badge-tag" th:text="${p.topic}">Arrays</span></td>
+                        <td>
+                            <span th:if="${p.difficulty != null && p.difficulty.equalsIgnoreCase('Easy')}" class="badge badge-easy">Easy</span>
+                            <span th:if="${p.difficulty != null && p.difficulty.equalsIgnoreCase('Medium')}" class="badge badge-medium">Medium</span>
+                            <span th:if="${p.difficulty != null && p.difficulty.equalsIgnoreCase('Hard')}" class="badge badge-hard">Hard</span>
+                        </td>
+                        <td>
+                            <span th:if="${p.isPublished()}" class="badge bg-success">Published</span>
+                            <span th:if="${!p.isPublished()}" class="badge bg-warning text-dark">Draft</span>
+                        </td>
+                        <td class="small text-muted">
+                            <div>Time: <span th:text="${p.expectedTimeComplexity}">O(n)</span></div>
+                            <div>Space: <span th:text="${p.expectedSpaceComplexity}">O(n)</span></div>
+                        </td>
+                        <td style="text-align: right;">
+                            <div class="btn-group">
+                                <a th:href="@{'/solve/' + ${p.id}}" class="btn btn-sm btn-outline-primary"><i class="bi bi-eye"></i> View</a>
+                                <form th:action="@{'/admin/problems/' + ${p.id} + '/toggle-publish'}" method="post" class="d-inline">
+                                    <button type="submit" th:class="${p.isPublished()} ? 'btn btn-sm btn-outline-warning' : 'btn btn-sm btn-outline-success'"
+                                            th:text="${p.isPublished()} ? 'Set Draft' : 'Publish'"></button>
+                                </form>
+                                <form th:action="@{'/admin/problems/' + ${p.id} + '/delete'}" method="post" class="d-inline" onsubmit="return confirm('Delete this problem?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Add Problem Modal -->
+<div class="modal fade" id="addProblemModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title fw-bold">Add New DSA Problem</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form th:action="@{/admin/problems/save}" method="post">
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <label class="form-label fw-bold small">Problem Title *</label>
+                            <input type="text" name="title" class="form-control" placeholder="e.g. Valid Palindrome" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small">Difficulty *</label>
+                            <select name="difficulty" class="form-select">
+                                <option value="Easy">Easy</option>
+                                <option value="Medium" selected>Medium</option>
+                                <option value="Hard">Hard</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small">Topic *</label>
+                            <input type="text" name="topic" class="form-control" placeholder="e.g. Arrays, Strings, DP" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small">Publication Status *</label>
+                            <select name="published" class="form-select">
+                                <option value="true" selected>Published (Visible to Students)</option>
+                                <option value="false">Draft (Admin Only)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label fw-bold small">Expected Time</label>
+                            <input type="text" name="expectedTimeComplexity" class="form-control" value="O(n)">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label fw-bold small">Expected Space</label>
+                            <input type="text" name="expectedSpaceComplexity" class="form-control" value="O(1)">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small">Sample Input</label>
+                            <input type="text" name="sampleInput" class="form-control" placeholder="e.g. s = &quot;racecar&quot;">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small">Sample Output</label>
+                            <input type="text" name="sampleOutput" class="form-control" placeholder="e.g. true">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-bold small">Description (HTML or Text) *</label>
+                            <textarea name="description" class="form-control" rows="3" placeholder="<p>Given a string s, return true if it is a palindrome...</p>" required></textarea>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small">Starter Code (Java)</label>
+                            <textarea name="starterCodeJava" class="form-control font-monospace small" rows="3" placeholder="public class Solution { ... }"></textarea>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small">Reference Solution (Java)</label>
+                            <textarea name="solutionCodeJava" class="form-control font-monospace small" rows="3" placeholder="Hidden until student explicitly reveals"></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-brand-primary">Save Problem</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head th:replace="~{fragments/layout :: head(${company.name} + ' Preparation')}"></head>
+
+<body>
+
+    <nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+    <div th:class="${#authorization.expression('isAuthenticated()')} ? 'dashboard-layout' : 'container py-5'">
+        <aside sec:authorize="isAuthenticated()" th:replace="~{fragments/layout :: sidebar('companies')}"></aside>
+
+        <main th:class="${#authorization.expression('isAuthenticated()')} ? 'main-content' : ''">
+            <div class="container-fluid max-w-1200">
+                <!-- Header with Back Button -->
+                <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-2 border-bottom">
+                    <div class="d-flex align-items-center gap-3">
+                        <a th:href="@{/companies}" class="btn btn-sm btn-outline-custom"><i
+                                class="bi bi-arrow-left"></i> Back to Companies</a>
+                        <div>
+                            <h3 class="fw-bold mb-0" th:text="${company.name} + ' Placement Preparation'">Microsoft
+                                Preparation</h3>
+                            <p class="text-muted mb-0 small">Comprehensive roadmap, practice problems & mock interview
+                            </p>
+                        </div>
+                    </div>
+                    <div class="mt-2 mt-md-0">
+                        <a sec:authorize="isAuthenticated()" th:href="@{/mock-interview}"
+                            class="btn btn-brand-purple btn-sm"><i class="bi bi-person-video3 me-1"></i> Start AI Mock
+                            Interview</a>
+                        <a sec:authorize="!isAuthenticated()" th:href="@{/login}" class="btn btn-brand-purple btn-sm"><i
+                                class="bi bi-person-video3 me-1"></i> Login for Mock Interview</a>
+                    </div>
+                </div>
+
+                <!-- Unauthenticated Notice Banner -->
+                <div sec:authorize="!isAuthenticated()"
+                    class="alert alert-warning py-3 rounded-4 mb-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <div>
+                        <strong><i class="bi bi-lock-fill me-1"></i> Login Required to Solve Problems:</strong>
+                        <span> Sign in with your student account to run code, track test cases, and save
+                            progress.</span>
+                    </div>
+                    <a th:href="@{/login}" class="btn btn-sm btn-dark">Login Now</a>
+                </div>
+
+                <!-- Company Overview & Progress Bar -->
+                <div class="card p-4 border shadow-sm rounded-4 mb-4 bg-white">
+                    <div class="row align-items-center">
+                        <div class="col-md-8">
+                            <h5 class="fw-bold text-dark mb-2">Company Overview</h5>
+                            <p class="text-muted small" th:text="${company.description}">Company overview goes here.</p>
+                            <div class="d-flex align-items-center gap-3">
+                                <span class="badge bg-primary px-3 py-2">Priority: <span
+                                        th:text="${company.preparationLevel}">High</span></span>
+                                <span class="badge bg-light text-dark border px-3 py-2">Target Role: SDE / Graduate
+                                    Engineer</span>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mt-3 mt-md-0">
+                            <div class="bg-light p-3 rounded-3 border text-center">
+                                <div class="text-muted small mb-1">Readiness for <span
+                                        th:text="${company.name}">Company</span></div>
+                                <h2 class="fw-bold text-primary mb-0">64%</h2>
+                                <div class="progress mt-2" style="height: 8px;">
+                                    <div class="progress-bar bg-primary" role="progressbar" style="width: 64%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Topic Breakdown Meters -->
+                <div class="card p-4 border shadow-sm rounded-4 mb-4 bg-white">
+                    <h5 class="fw-bold text-dark mb-3">Important Topics Breakdown</h5>
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <div class="card p-3 border bg-light">
+                                <div class="d-flex justify-content-between small fw-bold mb-1">
+                                    <span>Arrays & Two Pointers</span>
+                                    <span class="text-success">85%</span>
+                                </div>
+                                <div class="progress" style="height: 6px;">
+                                    <div class="progress-bar bg-success" style="width: 85%"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card p-3 border bg-light">
+                                <div class="d-flex justify-content-between small fw-bold mb-1">
+                                    <span>Strings & Hash Tables</span>
+                                    <span class="text-primary">78%</span>
+                                </div>
+                                <div class="progress" style="height: 6px;">
+                                    <div class="progress-bar bg-primary" style="width: 78%"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card p-3 border bg-light">
+                                <div class="d-flex justify-content-between small fw-bold mb-1">
+                                    <span>Trees & BST</span>
+                                    <span class="text-primary">62%</span>
+                                </div>
+                                <div class="progress" style="height: 6px;">
+                                    <div class="progress-bar bg-primary" style="width: 62%"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card p-3 border bg-light">
+                                <div class="d-flex justify-content-between small fw-bold mb-1">
+                                    <span>Graph Traversal (BFS/DFS)</span>
+                                    <span class="text-warning">48%</span>
+                                </div>
+                                <div class="progress" style="height: 6px;">
+                                    <div class="progress-bar bg-warning" style="width: 48%"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card p-3 border bg-light">
+                                <div class="d-flex justify-content-between small fw-bold mb-1">
+                                    <span>Dynamic Programming</span>
+                                    <span class="text-danger">41%</span>
+                                </div>
+                                <div class="progress" style="height: 6px;">
+                                    <div class="progress-bar bg-danger" style="width: 41%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Targeted Practice Problems -->
+                <div class="card border shadow-sm rounded-4 overflow-hidden bg-white mb-4">
+                    <div
+                        class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                        <h5 class="fw-bold mb-0">Recommended Practice Problems</h5>
+                        <span class="badge bg-light text-muted"
+                            th:text="${#lists.size(practiceProblems)} + ' Problems'">3 Problems</span>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr class="small text-muted text-uppercase">
+                                    <th>#</th>
+                                    <th>Problem Title</th>
+                                    <th>Topic</th>
+                                    <th>Difficulty</th>
+                                    <th style="text-align: right;">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="p, iter : ${practiceProblems}">
+                                    <td class="text-muted fw-bold" th:text="${iter.count}">1</td>
+                                    <td>
+                                        <a sec:authorize="isAuthenticated()" th:href="@{'/solve/' + ${p.id}}"
+                                            class="fw-bold text-dark text-decoration-none"
+                                            th:text="${p.title}">Problem</a>
+                                        <a sec:authorize="!isAuthenticated()" th:href="@{/login}"
+                                            class="fw-bold text-dark text-decoration-none"
+                                            th:text="${p.title}">Problem</a>
+                                    </td>
+                                    <td><span class="badge badge-tag" th:text="${p.topic}">Arrays</span></td>
+                                    <td>
+                                        <span th:if="${p.difficulty != null && p.difficulty.equalsIgnoreCase('Easy')}"
+                                            class="badge badge-easy">Easy</span>
+                                        <span th:if="${p.difficulty != null && p.difficulty.equalsIgnoreCase('Medium')}"
+                                            class="badge badge-medium">Medium</span>
+                                        <span th:if="${p.difficulty != null && p.difficulty.equalsIgnoreCase('Hard')}"
+                                            class="badge badge-hard">Hard</span>
+                                    </td>
+                                    <td style="text-align: right;">
+                                        <a sec:authorize="isAuthenticated()" th:href="@{'/solve/' + ${p.id}}"
+                                            class="btn btn-sm btn-outline-primary">Solve Problem <i
+                                                class="bi bi-arrow-right"></i></a>
+                                        <a sec:authorize="!isAuthenticated()" th:href="@{/login}"
+                                            class="btn btn-sm btn-outline-secondary">Login to Solve <i
+                                                class="bi bi-lock"></i></a>
+                                    </td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(practiceProblems)}">
+                                    <td colspan="5" class="text-center py-4 text-muted">
+                                        Browse all general problems for additional practice.
+                                        <a th:href="@{/daily-challenge}" class="btn btn-sm btn-outline-custom ms-2">All Challenges</a>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Recommended 4-Week Roadmap -->
+                <div class="card p-4 border shadow-sm rounded-4 bg-white">
+                    <h5 class="fw-bold text-dark mb-3"><i class="bi bi-compass me-2 text-primary"></i> Recommended
+                        Preparation Roadmap</h5>
+                    <div class="row g-3">
+                        <div class="col-md-3">
+                            <div class="p-3 bg-light rounded-3 border h-100">
+                                <span class="badge bg-primary mb-2">Week 1</span>
+                                <h6 class="fw-bold">Arrays & Strings</h6>
+                                <p class="text-muted small mb-0">Two-pointers, Sliding window, Prefix sum, and Hash Map
+                                    frequency tracking.</p>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="p-3 bg-light rounded-3 border h-100">
+                                <span class="badge bg-primary mb-2">Week 2</span>
+                                <h6 class="fw-bold">Linked Lists & Trees</h6>
+                                <p class="text-muted small mb-0">Reversals, Fast-Slow pointers, Tree Traversals
+                                    (BFS/DFS), and BST properties.</p>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="p-3 bg-light rounded-3 border h-100">
+                                <span class="badge bg-primary mb-2">Week 3</span>
+                                <h6 class="fw-bold">Graphs & DP</h6>
+                                <p class="text-muted small mb-0">Cycle detection, Shortest path, 1D/2D State
+                                    transitions, Memoization.</p>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="p-3 bg-light rounded-3 border h-100">
+                                <span class="badge bg-success mb-2">Week 4</span>
+                                <h6 class="fw-bold">Mock Rounds</h6>
+                                <p class="text-muted small mb-0">Timed Aptitude rounds, System design basics, and AI
+                                    Technical Mock Interview.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+    <div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+
+</html>

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('My Generated Papers')}"></head>
+<body>
+
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="dashboard-layout">
+    <aside th:replace="~{fragments/layout :: sidebar('papers')}"></aside>
+
+    <main class="main-content">
+        <div class="container-fluid max-w-1200">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-2 border-bottom">
+                <div>
+                    <h3 class="fw-bold mb-1">My Generated Papers</h3>
+                    <p class="text-muted mb-0 small">Access, print, customize, or export your saved academic practice papers.</p>
+                </div>
+                <a th:href="@{/paper-generator}" class="btn btn-brand-purple btn-sm"><i class="bi bi-plus-circle me-1"></i> Generate New Paper</a>
+            </div>
+
+            <!-- Papers Table -->
+            <div class="card rounded-4 overflow-hidden border shadow-sm" style="background: #211A3A; border-color: rgba(255, 255, 255, 0.14) !important;">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0" style="background: transparent;">
+                        <thead style="background: #2B2150;">
+                            <tr class="small text-uppercase" style="color: #F8FAFC;">
+                                <th style="background: #2B2150; color: #F8FAFC; border-bottom: 1.5px solid rgba(255, 255, 255, 0.14);">#</th>
+                                <th style="background: #2B2150; color: #F8FAFC; border-bottom: 1.5px solid rgba(255, 255, 255, 0.14);">Title &amp; Course</th>
+                                <th style="background: #2B2150; color: #F8FAFC; border-bottom: 1.5px solid rgba(255, 255, 255, 0.14);">Topic</th>
+                                <th style="background: #2B2150; color: #F8FAFC; border-bottom: 1.5px solid rgba(255, 255, 255, 0.14);">Difficulty</th>
+                                <th style="background: #2B2150; color: #F8FAFC; border-bottom: 1.5px solid rgba(255, 255, 255, 0.14);">Format</th>
+                                <th style="background: #2B2150; color: #F8FAFC; border-bottom: 1.5px solid rgba(255, 255, 255, 0.14);">Date</th>
+                                <th style="background: #2B2150; color: #F8FAFC; border-bottom: 1.5px solid rgba(255, 255, 255, 0.14); text-align: right;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="p, iter : ${papers}" style="border-bottom: 1px solid rgba(255, 255, 255, 0.08);">
+                                <td class="text-secondary fw-bold" th:text="${iter.count}">1</td>
+                                <td>
+                                    <a th:href="@{'/paper-preview/' + ${p.id}}" class="fw-bold text-white text-decoration-none hover-cyan" th:text="${p.title}">
+                                        Data Structures Practice Paper
+                                    </a>
+                                    <div class="text-secondary small mt-1">
+                                        <span th:text="${p.subject}">Data Structures</span>
+                                        <span th:if="${p.adminPublished}" class="badge bg-success bg-opacity-75 text-white ms-2">Published by Admin</span>
+                                    </div>
+                                </td>
+                                <td><span class="badge badge-tag" th:text="${p.topic}">Binary Search Trees</span></td>
+                                <td>
+                                    <span th:if="${p.difficulty != null && p.difficulty.equalsIgnoreCase('Easy')}" class="badge badge-easy">Easy</span>
+                                    <span th:if="${p.difficulty != null && p.difficulty.equalsIgnoreCase('Medium')}" class="badge badge-medium">Medium</span>
+                                    <span th:if="${p.difficulty != null && p.difficulty.equalsIgnoreCase('Hard')}" class="badge badge-hard">Hard</span>
+                                </td>
+                                <td class="small text-secondary">
+                                    <span class="text-white fw-semibold" th:text="${p.questionCount}">10</span> Qs &bull; <span class="text-cyan fw-semibold" th:text="${p.totalMarks}">50</span> Marks
+                                </td>
+                                <td class="text-secondary small" th:text="${p.createdAt != null ? #temporals.format(p.createdAt, 'MMM dd, yyyy') : 'Recent'}">
+                                    Recent
+                                </td>
+                                <td style="text-align: right;">
+                                    <div class="btn-group">
+                                        <a th:href="@{'/paper-preview/' + ${p.id}}" class="btn btn-sm btn-brand-primary me-2"><i class="bi bi-eye me-1"></i> View</a>
+                                        <button th:if="${isAdminUser or (currentUserId != null and p.createdBy != null and p.createdBy.id == currentUserId)}"
+                                                class="btn btn-sm btn-outline-danger" th:onclick="'deletePaper(' + ${p.id} + ')'" title="Delete Paper"><i class="bi bi-trash"></i></button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(papers)}">
+                                <td colspan="7" class="text-center py-5 text-secondary">
+                                    <i class="bi bi-journal-x fs-1 d-block mb-3 text-cyan opacity-75"></i>
+                                    <h5 class="text-white fw-bold mb-1">No Academic Papers Generated Yet</h5>
+                                    <p class="text-secondary small mb-3">Use the AI Paper Generator to create your first customized academic paper.</p>
+                                    <a th:href="@{/paper-generator}" class="btn btn-brand-primary"><i class="bi bi-plus-circle me-1"></i> Generate First Paper</a>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+
+<script>
+async function deletePaper(id) {
+    if (confirm('Are you sure you want to delete this saved paper?')) {
+        try {
+            await fetch('/api/papers/' + id, { method: 'DELETE' });
+            window.showToast('Deleted', 'Paper removed successfully.', 'success');
+            setTimeout(() => window.location.reload(), 800);
+        } catch (err) {
+            window.showToast('Error', 'Unable to delete paper.', 'error');
+        }
+    }
+}
+</script>
+</body>
+</html>

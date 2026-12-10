@@ -1,0 +1,1935 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('AI Video Mock Interview')}"></head>
+<body>
+
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<style>
+    /* ── Core Layout ── */
+    .interview-wrapper {
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        min-height: calc(100vh - 72px);
+        display: flex;
+        flex-direction: column;
+    }
+
+    /* ── Header Bar ── */
+    .interview-header {
+        background: linear-gradient(135deg, #0d1b2a 0%, #1b263b 50%, #1565c0 100%);
+        color: #fff;
+        padding: 0.85rem 1.75rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+    .interview-header .badge-company {
+        background: rgba(255,255,255,0.18);
+        font-size: 0.9rem;
+        padding: 0.45rem 1rem;
+        border-radius: 2rem;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+    }
+    .interview-header .badge-diff {
+        font-size: 0.75rem;
+        padding: 0.35rem 0.8rem;
+        border-radius: 2rem;
+        font-weight: 700;
+    }
+    .diff-easy   { background: #2e7d32; color: #fff; }
+    .diff-medium { background: #ed6c02; color: #fff; }
+    .diff-hard   { background: #d32f2f; color: #fff; }
+    .header-timer {
+        font-variant-numeric: tabular-nums;
+        font-weight: 800;
+        font-size: 1.15rem;
+        letter-spacing: 0.05em;
+        color: #64b5f6;
+    }
+    .header-progress {
+        font-size: 0.85rem;
+        opacity: 0.9;
+    }
+
+    /* ── Main Panels ── */
+    .interview-main {
+        flex: 1;
+        display: flex;
+        gap: 0;
+        overflow: hidden;
+    }
+    .panel-left {
+        flex: 0 0 68%;
+        max-width: 68%;
+        display: flex;
+        flex-direction: column;
+        overflow-y: auto;
+        padding: 1.5rem;
+        background: #f1f4f9;
+    }
+    .panel-right {
+        flex: 0 0 32%;
+        max-width: 32%;
+        display: flex;
+        flex-direction: column;
+        border-left: 1px solid #dcdfe6;
+        background: #fff;
+    }
+
+    /* ── Video Call Stage ── */
+    .video-stage-container {
+        position: relative;
+        background: #0b0f19;
+        border-radius: 1.25rem;
+        overflow: hidden;
+        box-shadow: 0 12px 36px rgba(0,0,0,0.22);
+        border: 1px solid #222d3d;
+    }
+    .video-stage {
+        position: relative;
+        width: 100%;
+        height: 450px;
+        background: #111827;
+    }
+    #avatarCanvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    .backdrop-blur {
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+    }
+    .live-dot {
+        display: inline-block;
+        width: 9px;
+        height: 9px;
+        background: #00e676;
+        border-radius: 50%;
+        animation: pulse-green 1.4s infinite;
+    }
+    @keyframes pulse-green {
+        0%   { transform: scale(0.9); opacity: 0.8; box-shadow: 0 0 0 0 rgba(0,230,118,0.7); }
+        70%  { transform: scale(1.1); opacity: 1; box-shadow: 0 0 0 8px rgba(0,230,118,0); }
+        100% { transform: scale(0.9); opacity: 0.8; box-shadow: 0 0 0 0 rgba(0,230,118,0); }
+    }
+
+    /* ── Student Self View (PiP) ── */
+    .student-pip-panel {
+        position: absolute;
+        bottom: 1rem;
+        right: 1rem;
+        width: 170px;
+        height: 110px;
+        background: #1e293b;
+        border-radius: 0.75rem;
+        overflow: hidden;
+        box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+        border: 2px solid rgba(255,255,255,0.2);
+        z-index: 15;
+    }
+    #selfVideo {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transform: scaleX(-1);
+    }
+
+    /* ── AI Status & Audio Visualizer ── */
+    .ai-status .dot {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        margin-right: 5px;
+    }
+    .dot-listening  { background: #00e676; animation: dot-blink 1s infinite; }
+    .dot-speaking   { background: #29b6f6; animation: dot-blink 0.6s infinite; }
+    .dot-thinking   { background: #ffa726; animation: dot-blink 0.8s infinite; }
+    .dot-waiting    { background: #90a4ae; }
+    @keyframes dot-blink {
+        0%, 100% { opacity: 1; }
+        50%      { opacity: 0.3; }
+    }
+    .visualizer {
+        display: flex;
+        align-items: flex-end;
+        gap: 3px;
+        height: 28px;
+    }
+    .visualizer .bar {
+        width: 3px;
+        border-radius: 2px;
+        background: #29b6f6;
+        transition: height 0.12s ease-out;
+    }
+    .visualizer.active .bar {
+        animation: bar-dance 0.75s ease-in-out infinite alternate;
+    }
+    .visualizer .bar:nth-child(1) { animation-delay: 0s; }
+    .visualizer .bar:nth-child(2) { animation-delay: 0.1s; }
+    .visualizer .bar:nth-child(3) { animation-delay: 0.2s; }
+    .visualizer .bar:nth-child(4) { animation-delay: 0.3s; }
+    .visualizer .bar:nth-child(5) { animation-delay: 0.15s; }
+    .visualizer .bar:nth-child(6) { animation-delay: 0.25s; }
+    .visualizer .bar:nth-child(7) { animation-delay: 0.05s; }
+    @keyframes bar-dance {
+        0%   { height: 4px; }
+        100% { height: 24px; }
+    }
+
+    /* ── Question Card ── */
+    .question-card {
+        background: #fff;
+        border: 1px solid #dcdfe6;
+        border-radius: 1rem;
+        padding: 1.25rem 1.5rem;
+        box-shadow: 0 4px 16px rgba(0,0,0,0.03);
+    }
+    .question-text {
+        font-size: 1.08rem;
+        line-height: 1.65;
+        color: #1a237e;
+        font-weight: 500;
+    }
+
+    /* ── Student Mic Interaction ── */
+    .mic-btn {
+        width: 70px;
+        height: 70px;
+        border-radius: 50%;
+        border: none;
+        background: linear-gradient(135deg, #1565c0 0%, #0d47a1 100%);
+        color: #fff;
+        font-size: 1.75rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: transform 0.15s, box-shadow 0.2s;
+        box-shadow: 0 6px 20px rgba(21,101,192,0.35);
+    }
+    .mic-btn:hover { transform: scale(1.05); }
+    .mic-btn.recording {
+        background: linear-gradient(135deg, #d32f2f, #b71c1c);
+        animation: mic-pulse 1.2s ease-in-out infinite;
+        box-shadow: 0 0 0 8px rgba(211,47,47,0.25);
+    }
+    @keyframes mic-pulse {
+        0%, 100% { box-shadow: 0 0 0 4px rgba(211,47,47,0.2); }
+        50%      { box-shadow: 0 0 0 16px rgba(211,47,47,0.35); }
+    }
+    .voice-indicator {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #00e676;
+        display: none;
+    }
+    .voice-indicator.active {
+        display: inline-block;
+        animation: dot-blink 0.7s infinite;
+    }
+    .transcript-live {
+        min-height: 46px;
+        background: #f8fafc;
+        border: 1px dashed #90caf9;
+        border-radius: 0.75rem;
+        padding: 0.75rem 1rem;
+        font-size: 0.92rem;
+        color: #263238;
+        font-style: italic;
+    }
+
+    /* ── Conversation Panel (Right) ── */
+    .convo-header {
+        padding: 1rem 1.25rem;
+        border-bottom: 1px solid #eee;
+        font-weight: 700;
+        font-size: 0.95rem;
+        color: #1a237e;
+        background: #fafbfc;
+    }
+    .convo-body {
+        flex: 1;
+        overflow-y: auto;
+        padding: 1rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.85rem;
+    }
+    .msg-bubble {
+        max-width: 90%;
+        padding: 0.75rem 1.1rem;
+        border-radius: 1rem;
+        font-size: 0.88rem;
+        line-height: 1.55;
+        word-wrap: break-word;
+        position: relative;
+    }
+    .msg-ai {
+        align-self: flex-start;
+        background: #e3f2fd;
+        color: #0d47a1;
+        border-bottom-left-radius: 4px;
+        border-left: 3px solid #1976d2;
+    }
+    .msg-student {
+        align-self: flex-end;
+        background: #e8f5e9;
+        color: #1b5e20;
+        border-bottom-right-radius: 4px;
+        border-right: 3px solid #388e3c;
+    }
+    .msg-meta {
+        font-size: 0.7rem;
+        color: #90a4ae;
+        margin-top: 3px;
+    }
+    .msg-qnum {
+        font-size: 0.68rem;
+        font-weight: 700;
+        display: inline-block;
+        padding: 1px 7px;
+        border-radius: 8px;
+        background: rgba(21,101,192,0.12);
+        color: #1565c0;
+        margin-bottom: 3px;
+    }
+
+    /* ── Bottom Control Bar ── */
+    .control-bar {
+        background: #fff;
+        border-top: 1px solid #dee2e6;
+        padding: 0.75rem 1.75rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+    }
+    .control-bar .btn { border-radius: 2rem; font-size: 0.85rem; font-weight: 600; }
+
+    /* ── Scorecard Modal ── */
+    .score-circle {
+        width: 140px;
+        height: 140px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        font-weight: 800;
+        font-size: 2.2rem;
+        color: #fff;
+        box-shadow: 0 6px 24px rgba(0,0,0,0.15);
+    }
+    .score-bar-track {
+        height: 8px;
+        border-radius: 4px;
+        background: #e0e0e0;
+        overflow: hidden;
+    }
+    .score-bar-fill {
+        height: 100%;
+        border-radius: 4px;
+        transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .eval-badge {
+        padding: 0.4rem 1.2rem;
+        border-radius: 2rem;
+        font-weight: 700;
+        font-size: 0.95rem;
+        display: inline-block;
+    }
+    .eval-badge-pass { background: #e8f5e9; color: #2e7d32; border: 1px solid #a5d6a7; }
+    .eval-badge-needs{ background: #fff3e0; color: #e65100; border: 1px solid #ffcc80; }
+    .eval-badge-fail { background: #ffebee; color: #c62828; border: 1px solid #ef9a9a; }
+</style>
+
+<div class="interview-wrapper">
+
+    <!-- ═══════════════════ HEADER BAR ═══════════════════ -->
+    <div class="interview-header">
+        <div class="d-flex align-items-center gap-3 flex-wrap">
+            <span class="badge-company"><i class="bi bi-buildings-fill me-1"></i><span th:text="${interview.companyName}">Microsoft</span></span>
+            <span class="text-white-50 small"><i class="bi bi-briefcase me-1"></i><span th:text="${interview.interviewType}">Technical Interview</span></span>
+            <span class="badge-diff"
+                  th:classappend="${interview.difficulty == 'Easy'} ? 'diff-easy' : (${interview.difficulty == 'Hard'} ? 'diff-hard' : 'diff-medium')"
+                  th:text="${interview.difficulty}">Medium</span>
+            <span class="badge bg-white bg-opacity-10 text-white-50 px-2 py-1 rounded-pill small">
+                <i class="bi bi-person-workspace me-1"></i>Realistic Male AI Interviewer
+            </span>
+        </div>
+        <div class="d-flex align-items-center gap-4 flex-wrap">
+            <div class="d-flex align-items-center gap-2">
+                <i class="bi bi-clock text-info"></i>
+                <span id="sessionTimer" class="header-timer">00:00</span>
+            </div>
+            <span id="progressLabel" class="header-progress">
+                <i class="bi bi-list-ol me-1"></i>Question <span id="qCurrent">0</span> of <span id="qTotal">4</span>
+            </span>
+            <a th:href="@{/mock-interview}" class="btn btn-sm btn-outline-light rounded-pill px-3"
+               onclick="return confirm('Leave this live interview session?');">
+                <i class="bi bi-box-arrow-left me-1"></i>Exit
+            </a>
+        </div>
+    </div>
+
+    <!-- ═══════════════════ MAIN LAYOUT ═══════════════════ -->
+    <div class="interview-main">
+
+        <!-- ─── LEFT COLUMN (68%) ─── -->
+        <div class="panel-left">
+
+            <!-- ═════════ LARGE PHOTOREALISTIC MALE HUMAN AI INTERVIEWER STAGE ═════════ -->
+            <div class="video-stage-container mb-4">
+                <div class="video-stage position-relative rounded-4 overflow-hidden">
+                    <!-- Photorealistic Synthetic Avatar Canvas Engine (960x540) -->
+                    <canvas id="avatarCanvas" width="960" height="540"></canvas>
+
+                    <!-- Top Video Call Overlay -->
+                    <div class="position-absolute top-0 start-0 w-100 p-3 d-flex justify-content-between align-items-center" style="z-index: 10;">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="badge bg-dark bg-opacity-75 text-white px-3 py-2 rounded-pill d-flex align-items-center gap-2 backdrop-blur shadow-sm">
+                                <span class="live-dot"></span>
+                                <span class="fw-semibold small">LIVE 1080p | Alex Vance (AI Technical Lead)</span>
+                            </span>
+                            <span class="badge bg-dark bg-opacity-60 text-white-50 px-2 py-1 rounded-pill small backdrop-blur" id="latencyBadge">
+                                18ms
+                            </span>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <button type="button" class="btn btn-sm btn-dark bg-opacity-75 backdrop-blur text-white rounded-pill px-3 shadow-sm border-0" onclick="toggleStudentCamera()">
+                                <i class="bi bi-camera-video-fill me-1" id="camBtnIcon"></i><span id="camBtnLabel">Self View</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Student Self-View PiP Video Panel in Corner -->
+                    <div class="student-pip-panel" id="studentPip">
+                        <video id="selfVideo" autoplay playsinline muted class="d-none"></video>
+                        <div id="selfPlaceholder" class="w-100 h-100 d-flex flex-column align-items-center justify-content-center text-white-50 p-2 text-center">
+                            <i class="bi bi-person-fill fs-3 text-secondary mb-1"></i>
+                            <span style="font-size:0.68rem;font-weight:600;">You (Candidate)</span>
+                            <span style="font-size:0.58rem;color:#94a3b8;">Camera Idle</span>
+                        </div>
+                    </div>
+
+                    <!-- Bottom Video Call Overlay -->
+                    <div class="position-absolute bottom-0 start-0 w-100 p-3 d-flex justify-content-between align-items-end" style="z-index: 10;">
+                        <div class="bg-dark bg-opacity-75 text-white p-2 px-3 rounded-4 backdrop-blur shadow-sm">
+                            <div class="d-flex align-items-center gap-2">
+                                <h6 class="fw-bold mb-0 text-white" id="interviewerName">Alex Vance</h6>
+                                <span class="badge bg-primary rounded-pill small" id="interviewerRole">Lead Technical Interviewer</span>
+                            </div>
+                            <div id="aiStatus" class="ai-status text-white-50 small mt-1">
+                                <span class="dot dot-waiting"></span>Waiting for you to start...
+                            </div>
+                        </div>
+
+                        <!-- Real-time Audio Spectrum & Phoneme Viseme Equalizer -->
+                        <div id="audioVisualizer" class="visualizer bg-dark bg-opacity-75 backdrop-blur p-2 px-3 rounded-4 shadow-sm me-5">
+                            <div class="bar" style="height:4px;"></div>
+                            <div class="bar" style="height:12px;"></div>
+                            <div class="bar" style="height:20px;"></div>
+                            <div class="bar" style="height:8px;"></div>
+                            <div class="bar" style="height:24px;"></div>
+                            <div class="bar" style="height:14px;"></div>
+                            <div class="bar" style="height:6px;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Current Question Card -->
+            <div class="question-card mb-4">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="msg-qnum" id="questionBadge">Q1</span>
+                        <span class="text-muted small fw-semibold text-uppercase">Current Question</span>
+                    </div>
+                    <span class="badge bg-light text-primary border" id="questionCategoryBadge">Algorithm & Technical Depth</span>
+                </div>
+                <p id="currentQuestionText" class="question-text mb-0">
+                    Click <strong>Start Interview</strong> below to begin your live session with the AI interviewer...
+                </p>
+            </div>
+
+            <!-- Student Response Area (Full Voice-to-Transcript-to-Submit Workflow) -->
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
+                <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-3">
+                    <div class="d-flex align-items-center gap-3">
+                        <button id="micBtn" class="mic-btn" onclick="toggleRecording()" title="Toggle Microphone">
+                            <i class="bi bi-mic-fill"></i>
+                        </button>
+                        <div>
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                <span class="voice-indicator" id="voiceIndicator"></span>
+                                <span id="micLabel" class="fw-bold text-dark fs-6">Click to speak</span>
+                            </div>
+                            <span class="text-muted small">Your voice will transcribe into the answer box below in real-time</span>
+                        </div>
+                    </div>
+                    <div class="d-flex gap-2 align-items-center flex-wrap">
+                        <div class="form-check form-switch me-2">
+                            <input class="form-check-input" type="checkbox" id="autoSubmitCheck">
+                            <label class="form-check-label small text-muted" for="autoSubmitCheck">Auto-submit (3s silence)</label>
+                        </div>
+                        <button class="btn btn-sm btn-outline-secondary rounded-pill px-3" onclick="repeatQuestion()">
+                            <i class="bi bi-arrow-repeat me-1"></i>Repeat Question
+                        </button>
+                        <button class="btn btn-sm btn-outline-warning rounded-pill px-3" onclick="skipQuestion()">
+                            <i class="bi bi-skip-forward-fill me-1"></i>I Don't Know / Skip
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Auto-submit Countdown Notice -->
+                <div id="autoSubmitAlert" class="alert alert-info py-2 px-3 d-none align-items-center justify-content-between mb-3 rounded-3">
+                    <span id="autoSubmitMsg" class="small fw-semibold"><i class="bi bi-stopwatch me-1"></i>Auto-submitting in 3 seconds...</span>
+                    <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 rounded-pill" onclick="cancelAutoSubmit()">
+                        Cancel Auto-Submit
+                    </button>
+                </div>
+
+                <!-- Interim Live Speech Recognition Preview -->
+                <div id="liveTranscript" class="transcript-live mb-3">
+                    <span class="text-muted">Speech recognition preview will appear here as you talk...</span>
+                </div>
+
+                <!-- Editable Student Answer Area -->
+                <div class="mb-3">
+                    <label class="form-label fw-bold text-dark small d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-pencil-square text-primary me-1"></i>Your Answer (Review & Edit before submitting)</span>
+                        <span class="text-muted fw-normal" id="charCountLabel">0 words</span>
+                    </label>
+                    <textarea id="studentAnswerInput" class="form-control rounded-3" rows="4"
+                              placeholder="Speak into your microphone or type your technical answer here. You can edit any recognition mistakes before submitting..."></textarea>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center">
+                    <button class="btn btn-sm btn-outline-secondary rounded-pill px-3" onclick="clearAnswerInput()">
+                        <i class="bi bi-trash3 me-1"></i>Clear
+                    </button>
+                    <button id="btnSubmitAnswer" class="btn btn-brand-primary rounded-pill px-4 fw-bold shadow-sm" onclick="submitCurrentAnswer()">
+                        <i class="bi bi-send-fill me-1"></i>Submit Answer
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ─── RIGHT COLUMN (32%) ─── -->
+        <div class="panel-right">
+            <div class="convo-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-chat-dots-fill text-primary me-2"></i>Live Transcript & History</span>
+                <span class="badge bg-primary bg-opacity-10 text-primary small">Sync Active</span>
+            </div>
+            <div id="convoBody" class="convo-body">
+                <div class="text-center text-muted small py-5">
+                    <i class="bi bi-chat-square-text fs-1 d-block mb-2 opacity-25"></i>
+                    Interview conversation history will populate here automatically...
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════════════ BOTTOM CONTROL BAR ═══════════════════ -->
+    <div class="control-bar">
+        <div class="d-flex gap-2 flex-wrap">
+            <button id="btnMute" class="btn btn-outline-secondary px-3" onclick="toggleMute()">
+                <i class="bi bi-volume-up-fill me-1"></i>Mute Audio
+            </button>
+            <button id="btnPause" class="btn btn-outline-warning px-3" onclick="togglePause()">
+                <i class="bi bi-pause-fill me-1"></i>Pause
+            </button>
+            <button class="btn btn-outline-danger px-3" onclick="confirmEndInterview()">
+                <i class="bi bi-stop-fill me-1"></i>End Interview
+            </button>
+        </div>
+        <div class="d-flex align-items-center gap-3">
+            <span id="modeIndicator" class="badge bg-primary bg-opacity-10 text-primary px-3 py-2 rounded-pill">
+                <i class="bi bi-mic-fill me-1"></i>Live Voice Mode
+            </span>
+            <button id="btnStartInterview" class="btn btn-success rounded-pill px-4 fw-bold shadow-sm" onclick="startInterview()">
+                <i class="bi bi-play-circle-fill me-1"></i>Start Interview
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════════ EVALUATION SCORECARD MODAL ═══════════════════ -->
+<div class="modal fade" id="evaluationModal" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content rounded-4 border-0 shadow-lg">
+            <div class="modal-header border-0 pb-0 pt-4 px-4">
+                <h4 class="fw-bold mb-0 text-dark">
+                    <i class="bi bi-award-fill text-primary me-2"></i>Placement DSA Mock Interview Report
+                </h4>
+            </div>
+            <div class="modal-body p-4">
+                <div class="text-center mb-4">
+                    <div class="d-flex justify-content-center mb-3">
+                        <div id="overallScoreCircle" class="score-circle">
+                            <span id="overallScoreValue">0%</span>
+                            <span style="font-size:0.75rem;font-weight:600;opacity:0.9;">OVERALL</span>
+                        </div>
+                    </div>
+                    <span id="resultBadge" class="eval-badge eval-badge-pass mb-2">Pending</span>
+                    <p class="text-muted small mb-0 mt-2">
+                        <i class="bi bi-info-circle me-1"></i>This is an AI-generated practice assessment, not an official company hiring decision.
+                    </p>
+                </div>
+
+                <!-- Answer Correctness Percentages Breakdown (Section 10 Formulation) -->
+                <div class="p-3 bg-light rounded-4 border mb-4">
+                    <h6 class="fw-bold text-dark mb-3"><i class="bi bi-pie-chart-fill text-primary me-2"></i>Answer Correctness Breakdown</h6>
+                    <div class="row g-3 text-center">
+                        <div class="col-md-3 col-6">
+                            <div class="p-3 bg-white rounded-3 shadow-sm border border-success border-2">
+                                <span class="text-success fw-bold fs-4 d-block" id="statCorrectPct">0%</span>
+                                <span class="text-muted small fw-semibold">Correct Answers</span>
+                                <div class="text-muted" style="font-size:0.75rem;" id="statCorrectCount">0 questions</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-6">
+                            <div class="p-3 bg-white rounded-3 shadow-sm border border-warning border-2">
+                                <span class="text-warning fw-bold fs-4 d-block" id="statPartialPct">0%</span>
+                                <span class="text-muted small fw-semibold">Partially Correct</span>
+                                <div class="text-muted" style="font-size:0.75rem;" id="statPartialCount">0 questions</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-6">
+                            <div class="p-3 bg-white rounded-3 shadow-sm border border-danger border-2">
+                                <span class="text-danger fw-bold fs-4 d-block" id="statWrongPct">0%</span>
+                                <span class="text-muted small fw-semibold">Incorrect Answers</span>
+                                <div class="text-muted" style="font-size:0.75rem;" id="statWrongCount">0 questions</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-6">
+                            <div class="p-3 bg-white rounded-3 shadow-sm border border-secondary border-2">
+                                <span class="text-secondary fw-bold fs-4 d-block" id="statUnansweredCount">0</span>
+                                <span class="text-muted small fw-semibold">Unanswered</span>
+                                <div class="text-muted" style="font-size:0.75rem;">Skipped</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 5 Categories Breakdown -->
+                <h6 class="fw-bold text-dark mb-3"><i class="bi bi-bar-chart-line-fill text-primary me-2"></i>Performance by Category</h6>
+                <div id="categoryScoresContainer" class="p-3 bg-light rounded-4 border mb-4">
+                    <!-- Populated dynamically via JS -->
+                </div>
+
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <div class="p-3 bg-light rounded-4 border h-100">
+                            <h6 class="fw-bold text-success mb-2"><i class="bi bi-check-circle-fill me-2"></i>Key Strengths</h6>
+                            <ul id="strongTopics" class="small text-muted mb-0 ps-3"></ul>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="p-3 bg-light rounded-4 border h-100">
+                            <h6 class="fw-bold text-danger mb-2"><i class="bi bi-exclamation-triangle-fill me-2"></i>Areas for Improvement</h6>
+                            <ul id="weakTopics" class="small text-muted mb-0 ps-3"></ul>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-3 bg-light rounded-4 border mb-2">
+                    <h6 class="fw-bold text-primary mb-2"><i class="bi bi-lightbulb-fill me-2"></i>Actionable Study Recommendations</h6>
+                    <ul id="recommendations" class="small text-muted mb-0 ps-3"></ul>
+                </div>
+            </div>
+            <div class="modal-footer border-0 pt-0 pb-4 px-4 justify-content-between">
+                <a th:href="@{/mock-interview}" class="btn btn-outline-secondary rounded-pill px-4">
+                    <i class="bi bi-arrow-left me-1"></i>New Interview
+                </a>
+                <a th:href="@{/dashboard}" class="btn btn-brand-primary rounded-pill px-4">
+                    <i class="bi bi-speedometer2 me-1"></i>Go to Dashboard
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+
+<script th:inline="javascript">
+/*───────────────────────────────────────────────────────────────
+  INTERVIEW & AVATAR STATE
+───────────────────────────────────────────────────────────────*/
+const interviewState = {
+    interviewId:   /*[[${interview.id}]]*/   0,
+    companyName:   /*[[${interview.companyName}]]*/   'Microsoft',
+    interviewType: /*[[${interview.interviewType}]]*/  'Technical',
+    difficulty:    /*[[${interview.difficulty}]]*/      'Medium',
+    currentQuestion: 0,
+    totalQuestions:  4,
+    isRecording:     false,
+    isPaused:        false,
+    isMuted:         false,
+    isAiSpeaking:    false,
+    isStarted:       false,
+    isSubmitting:    false,
+    lastAiMessage:   '',
+    transcript:      [],
+    startTime:       null,
+    mode:            'voice',
+    speechEnergy:    0.0     // 0.0 to 1.0 (lip-sync viseme amplitude)
+};
+
+const csrfToken  = document.querySelector('meta[name="_csrf"]')?.content  || '';
+const csrfHeader = document.querySelector('meta[name="_csrf_header"]')?.content || 'X-CSRF-TOKEN';
+
+/*───────────────────────────────────────────────────────────────
+  PHOTOREALISTIC MALE HUMAN AI AVATAR ENGINE (HTML5 CANVAS)
+  Design specifications:
+  - Professional adult male interviewer (Alex Vance)
+  - Light blue formal professional Oxford shirt
+  - Seated at executive office desk with hands resting naturally
+  - Office background: rich bookshelves, ambient daylight & soft interior lighting
+  - Natural blinking, head breathing sway, attentive tilts, phonetic lip sync
+───────────────────────────────────────────────────────────────*/
+const canvas = document.getElementById('avatarCanvas');
+const ctx = canvas.getContext('2d');
+
+let animationFrameId = null;
+let lastTime = performance.now();
+let blinkState = {
+    progress: 0.0,       // 0.0 (open) to 1.0 (closed)
+    isBlinking: false,
+    nextBlinkTime: performance.now() + 3000
+};
+
+let headState = {
+    nodOffset: 0.0,
+    tiltAngle: 0.0,
+    gazeX: 0.0,
+    gazeY: 0.0
+};
+
+function renderAvatar(now) {
+    const dt = (now - lastTime) / 1000;
+    lastTime = now;
+
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    // 1. Draw Professional Executive Office & Bookshelf Background
+    drawOfficeBackground(ctx, w, h);
+
+    // 2. Natural Motion Calculations (Idle sway, breathing, listening tilt)
+    const t = now / 1000;
+    const breathing = Math.sin(t * 1.4) * 2.5;
+
+    if (interviewState.isRecording) {
+        // Listening: attentive slight forward tilt and affirmation nods
+        headState.tiltAngle = Math.sin(t * 1.1) * 0.018 + 0.02;
+        headState.nodOffset = Math.sin(t * 2.2) * 2.8;
+        headState.gazeX = 0.0;
+        headState.gazeY = 1.0;
+    } else if (interviewState.isAiSpeaking) {
+        // Speaking: energetic conversational nods and brow expression
+        headState.tiltAngle = Math.sin(t * 2.8) * 0.015;
+        headState.nodOffset = Math.sin(t * 3.8) * 2.2;
+        headState.gazeX = Math.sin(t * 1.2) * 1.2;
+        headState.gazeY = 0.0;
+    } else {
+        // Neutral idle
+        headState.tiltAngle = Math.sin(t * 0.7) * 0.008;
+        headState.nodOffset = breathing;
+        headState.gazeX = 0.0;
+        headState.gazeY = 0.0;
+    }
+
+    // 3. Blinking State Machine (Stochastic 2.5s - 4.5s intervals)
+    if (!blinkState.isBlinking && now >= blinkState.nextBlinkTime) {
+        blinkState.isBlinking = true;
+        blinkState.progress = 0.0;
+    }
+    if (blinkState.isBlinking) {
+        blinkState.progress += dt * 8.0; // ~125ms natural blink curve
+        if (blinkState.progress >= 1.0) {
+            blinkState.isBlinking = false;
+            blinkState.progress = 0.0;
+            blinkState.nextBlinkTime = now + 2400 + Math.random() * 2600;
+        }
+    }
+    const blinkAmount = blinkState.isBlinking ? Math.sin(blinkState.progress * Math.PI) : 0.0;
+
+    // 4. Speech Energy & Lip Synchronization
+    if (interviewState.isAiSpeaking) {
+        const modulation = (Math.sin(t * 13) * 0.5 + 0.5) * (Math.cos(t * 5.5) * 0.5 + 0.5);
+        interviewState.speechEnergy = 0.35 + modulation * 0.65;
+    } else {
+        interviewState.speechEnergy = Math.max(0.0, interviewState.speechEnergy - dt * 6.0);
+    }
+
+    // 5. Render Male Human AI Character
+    ctx.save();
+    const cx = w * 0.5;
+    const cy = h * 0.56 + headState.nodOffset;
+    ctx.translate(cx, cy);
+    ctx.rotate(headState.tiltAngle);
+
+    drawMaleInterviewer(ctx, blinkAmount, interviewState.speechEnergy, headState);
+
+    ctx.restore();
+
+    // 6. Draw Executive Office Desk in Foreground
+    drawForegroundDesk(ctx, w, h);
+
+    animationFrameId = requestAnimationFrame(renderAvatar);
+}
+
+function drawOfficeBackground(g, w, h) {
+    // ── Neutral Gray Studio Background (matching reference photo) ──
+    const wallGrad = g.createLinearGradient(0, 0, w, h);
+    wallGrad.addColorStop(0, '#6b7280');   // medium gray top-left
+    wallGrad.addColorStop(0.35, '#5b6370');
+    wallGrad.addColorStop(0.65, '#4b5563'); // darker center
+    wallGrad.addColorStop(1, '#374151');    // dark gray bottom
+    g.fillStyle = wallGrad;
+    g.fillRect(0, 0, w, h);
+
+    // Soft radial vignette for depth (lighter center, darker edges)
+    const vignette = g.createRadialGradient(w * 0.5, h * 0.38, w * 0.15, w * 0.5, h * 0.38, w * 0.7);
+    vignette.addColorStop(0, 'rgba(156, 163, 175, 0.18)');
+    vignette.addColorStop(0.5, 'rgba(0, 0, 0, 0)');
+    vignette.addColorStop(1, 'rgba(0, 0, 0, 0.25)');
+    g.fillStyle = vignette;
+    g.fillRect(0, 0, w, h);
+
+    // Subtle warm key light from upper-right (studio lighting effect)
+    const keyLight = g.createRadialGradient(w * 0.72, h * 0.15, 30, w * 0.72, h * 0.15, 320);
+    keyLight.addColorStop(0, 'rgba(253, 245, 230, 0.12)');
+    keyLight.addColorStop(0.6, 'rgba(253, 245, 230, 0.04)');
+    keyLight.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    g.fillStyle = keyLight;
+    g.fillRect(0, 0, w, h);
+}
+
+function drawMaleInterviewer(g, blink, mouthEnergy, head) {
+
+    // ══════════════════════════════════════════════════════════
+    // NAVY SUIT + STRIPED TIE + LIGHT BLUE SHIRT  (Reference Photo Match)
+    // ══════════════════════════════════════════════════════════
+
+    // ── 1a. Suit Jacket — Navy / Dark Charcoal with Fabric Gradient ──
+    const suitGrad = g.createLinearGradient(-200, 90, 200, 270);
+    suitGrad.addColorStop(0, '#1b2a4a');   // dark navy top
+    suitGrad.addColorStop(0.4, '#1e3050');  // mid navy
+    suitGrad.addColorStop(0.7, '#172642');  // darker body
+    suitGrad.addColorStop(1, '#0f1b30');    // deep navy bottom
+    g.fillStyle = suitGrad;
+
+    // Full jacket silhouette (wider shoulders for professional look)
+    g.beginPath();
+    g.moveTo(-200, 270);
+    g.quadraticCurveTo(-170, 88, -82, 72);
+    g.lineTo(-48, 72);
+    g.lineTo(-15, 105);   // left lapel neckline
+    g.lineTo(0, 118);     // center V
+    g.lineTo(15, 105);    // right lapel neckline
+    g.lineTo(48, 72);
+    g.lineTo(82, 72);
+    g.quadraticCurveTo(170, 88, 200, 270);
+    g.closePath();
+    g.fill();
+
+    // Suit jacket subtle fold lines
+    g.strokeStyle = 'rgba(255,255,255,0.06)';
+    g.lineWidth = 1.8;
+    g.beginPath();
+    g.moveTo(-82, 72);
+    g.quadraticCurveTo(-120, 155, -155, 270);
+    g.moveTo(82, 72);
+    g.quadraticCurveTo(120, 155, 155, 270);
+    g.stroke();
+
+    // ── 1b. Suit Lapels (Notch Lapel Detail) ──
+    // Left lapel
+    const lapelGradL = g.createLinearGradient(-60, 72, -10, 180);
+    lapelGradL.addColorStop(0, '#223555');
+    lapelGradL.addColorStop(1, '#1a2d4a');
+    g.fillStyle = lapelGradL;
+    g.beginPath();
+    g.moveTo(-55, 72);
+    g.lineTo(-48, 66);    // notch point
+    g.lineTo(-38, 78);
+    g.lineTo(-15, 105);
+    g.lineTo(-10, 190);
+    g.lineTo(-42, 180);
+    g.quadraticCurveTo(-65, 120, -55, 72);
+    g.closePath();
+    g.fill();
+
+    // Right lapel
+    const lapelGradR = g.createLinearGradient(10, 180, 60, 72);
+    lapelGradR.addColorStop(0, '#1a2d4a');
+    lapelGradR.addColorStop(1, '#223555');
+    g.fillStyle = lapelGradR;
+    g.beginPath();
+    g.moveTo(55, 72);
+    g.lineTo(48, 66);     // notch point
+    g.lineTo(38, 78);
+    g.lineTo(15, 105);
+    g.lineTo(10, 190);
+    g.lineTo(42, 180);
+    g.quadraticCurveTo(65, 120, 55, 72);
+    g.closePath();
+    g.fill();
+
+    // Lapel edge stitch (subtle)
+    g.strokeStyle = 'rgba(200,210,230,0.12)';
+    g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(-48, 66);
+    g.lineTo(-38, 78);
+    g.lineTo(-15, 105);
+    g.lineTo(-10, 190);
+    g.moveTo(48, 66);
+    g.lineTo(38, 78);
+    g.lineTo(15, 105);
+    g.lineTo(10, 190);
+    g.stroke();
+
+    // ── 1c. Light Blue Dress Shirt (Visible Under Suit V) ──
+    const shirtGrad = g.createLinearGradient(-18, 80, 18, 200);
+    shirtGrad.addColorStop(0, '#bfdbfe');   // light blue
+    shirtGrad.addColorStop(0.5, '#93c5fd');
+    shirtGrad.addColorStop(1, '#7db8f8');
+    g.fillStyle = shirtGrad;
+
+    g.beginPath();
+    g.moveTo(-15, 105);
+    g.lineTo(0, 118);
+    g.lineTo(15, 105);
+    g.lineTo(10, 200);
+    g.lineTo(-10, 200);
+    g.closePath();
+    g.fill();
+
+    // Shirt collar wings (spread collar visible above suit lapels)
+    g.fillStyle = '#dbeafe';
+    // Left collar wing
+    g.beginPath();
+    g.moveTo(-44, 74);
+    g.lineTo(-18, 95);
+    g.lineTo(-12, 82);
+    g.lineTo(-36, 70);
+    g.closePath();
+    g.fill();
+    // Right collar wing
+    g.beginPath();
+    g.moveTo(44, 74);
+    g.lineTo(18, 95);
+    g.lineTo(12, 82);
+    g.lineTo(36, 70);
+    g.closePath();
+    g.fill();
+
+    // ── 1d. Striped Tie (Diagonal Navy/Gold Stripes — Matching Reference) ──
+    g.save();
+    // Tie body shape (narrow V-knot to tip)
+    g.beginPath();
+    g.moveTo(-8, 88);     // left of knot
+    g.lineTo(8, 88);      // right of knot
+    g.lineTo(10, 200);    // right edge widens slightly
+    g.lineTo(0, 210);     // pointed bottom tip
+    g.lineTo(-10, 200);   // left edge
+    g.closePath();
+    g.clip();
+
+    // Base tie color (dark navy)
+    g.fillStyle = '#1a2744';
+    g.fillRect(-12, 84, 24, 130);
+
+    // Diagonal stripes (gold/tan + lighter navy alternating)
+    g.lineWidth = 5;
+    for (let sy = 80; sy < 220; sy += 16) {
+        // Gold/tan stripe
+        g.strokeStyle = 'rgba(218, 185, 107, 0.7)';
+        g.beginPath();
+        g.moveTo(-14, sy);
+        g.lineTo(14, sy + 14);
+        g.stroke();
+        // Lighter navy accent stripe
+        g.strokeStyle = 'rgba(100, 140, 200, 0.3)';
+        g.beginPath();
+        g.moveTo(-14, sy + 8);
+        g.lineTo(14, sy + 22);
+        g.stroke();
+    }
+
+    g.restore();
+
+    // Tie knot (dimpled Windsor)
+    g.fillStyle = '#1e2d4d';
+    g.beginPath();
+    g.moveTo(-10, 88);
+    g.quadraticCurveTo(0, 80, 10, 88);
+    g.quadraticCurveTo(0, 100, -10, 88);
+    g.fill();
+    // Dimple shadow
+    g.fillStyle = 'rgba(0,0,0,0.2)';
+    g.beginPath();
+    g.ellipse(0, 93, 3, 4, 0, 0, Math.PI * 2);
+    g.fill();
+
+    // ── 1e. Breast Pocket Square (White, subtle) ──
+    g.fillStyle = 'rgba(255,255,255,0.85)';
+    g.beginPath();
+    g.moveTo(-62, 120);
+    g.lineTo(-50, 115);
+    g.lineTo(-44, 125);
+    g.lineTo(-56, 132);
+    g.closePath();
+    g.fill();
+
+    // ── 1f. Suit Jacket Button ──
+    g.fillStyle = '#0f1b2e';
+    g.beginPath();
+    g.arc(0, 192, 4.5, 0, Math.PI * 2);
+    g.fill();
+    g.strokeStyle = 'rgba(255,255,255,0.1)';
+    g.lineWidth = 1;
+    g.stroke();
+
+    // ── 2. Neck ──
+    const neckGrad = g.createLinearGradient(-35, 30, 35, 85);
+    neckGrad.addColorStop(0, '#f2be9b');
+    neckGrad.addColorStop(1, '#dba07a');
+    g.fillStyle = neckGrad;
+    g.fillRect(-34, 30, 68, 60);
+
+    // Neck shadow under chin
+    g.fillStyle = 'rgba(168, 92, 60, 0.35)';
+    g.beginPath();
+    g.ellipse(0, 36, 42, 14, 0, 0, Math.PI * 2);
+    g.fill();
+
+    // ── 3. Head & Masculine Face Structure ──
+    const faceGrad = g.createLinearGradient(-75, -125, 75, 65);
+    faceGrad.addColorStop(0, '#fce0ce');
+    faceGrad.addColorStop(0.5, '#f5ceae');
+    faceGrad.addColorStop(1, '#dda07c');
+    g.fillStyle = faceGrad;
+
+    g.beginPath();
+    g.ellipse(0, -26, 73, 93, 0, 0, Math.PI * 2);
+    g.fill();
+
+    // Stronger jawline definition
+    g.fillStyle = 'rgba(190, 105, 70, 0.10)';
+    g.beginPath();
+    g.moveTo(-72, -5);
+    g.quadraticCurveTo(-60, 50, 0, 68);
+    g.quadraticCurveTo(60, 50, 72, -5);
+    g.lineTo(72, 10);
+    g.quadraticCurveTo(60, 65, 0, 75);
+    g.quadraticCurveTo(-60, 65, -72, 10);
+    g.closePath();
+    g.fill();
+
+    // Cheekbone & Jaw Definition Shading
+    g.fillStyle = 'rgba(217, 119, 87, 0.12)';
+    g.beginPath();
+    g.ellipse(-48, -15, 20, 32, 0.2, 0, Math.PI * 2);
+    g.ellipse(48, -15, 20, 32, -0.2, 0, Math.PI * 2);
+    g.fill();
+
+    // ── 3b. Light Stubble / 5-o'clock shadow ──
+    g.fillStyle = 'rgba(80, 50, 35, 0.08)';
+    g.beginPath();
+    g.ellipse(0, 30, 50, 42, 0, 0, Math.PI * 2);
+    g.fill();
+    // Dotted stubble texture
+    g.fillStyle = 'rgba(60, 40, 25, 0.06)';
+    for (let sx = -38; sx <= 38; sx += 5) {
+        for (let sy = 10; sy <= 55; sy += 5) {
+            const dist = Math.sqrt(sx * sx + (sy - 30) * (sy - 30));
+            if (dist < 40 && sy > 5) {
+                g.beginPath();
+                g.arc(sx + (Math.sin(sx * sy) * 1.2), sy + (Math.cos(sx + sy) * 1), 0.8, 0, Math.PI * 2);
+                g.fill();
+            }
+        }
+    }
+
+    // ── 4. Ears ──
+    g.fillStyle = '#dda07c';
+    g.beginPath();
+    g.ellipse(-74, -22, 10, 18, 0, 0, Math.PI * 2);
+    g.ellipse(74, -22, 10, 18, 0, 0, Math.PI * 2);
+    g.fill();
+    // Ear inner detail
+    g.strokeStyle = 'rgba(168, 92, 60, 0.3)';
+    g.lineWidth = 1.5;
+    g.beginPath();
+    g.arc(-74, -22, 6, -0.8, 1.8);
+    g.moveTo(68, -28);
+    g.arc(74, -22, 6, Math.PI - 1.8, Math.PI + 0.8);
+    g.stroke();
+
+    // ── 5. Styled Professional Hair (Lighter Brown, Side-Swept) ──
+    // Main hair mass — warm medium-brown (matching reference)
+    const hairGrad = g.createLinearGradient(-80, -130, 80, -60);
+    hairGrad.addColorStop(0, '#5c3a22');   // warm brown
+    hairGrad.addColorStop(0.5, '#4a2e1a');
+    hairGrad.addColorStop(1, '#3d2515');   // darker at edges
+    g.fillStyle = hairGrad;
+    g.beginPath();
+    g.moveTo(-76, -35);
+    g.quadraticCurveTo(-82, -105, -40, -125);
+    g.quadraticCurveTo(-10, -135, 30, -128); // higher volume on top
+    g.quadraticCurveTo(65, -122, 78, -100);
+    g.quadraticCurveTo(82, -70, 76, -35);
+    g.quadraticCurveTo(55, -90, 0, -94);
+    g.quadraticCurveTo(-55, -90, -76, -35);
+    g.closePath();
+    g.fill();
+
+    // Side-swept styled top volume (like reference — swept to the left)
+    g.fillStyle = '#634028';
+    g.beginPath();
+    g.moveTo(-50, -105);
+    g.quadraticCurveTo(-25, -138, 20, -132);
+    g.quadraticCurveTo(50, -128, 65, -108);
+    g.quadraticCurveTo(40, -120, 10, -124);
+    g.quadraticCurveTo(-15, -130, -50, -105);
+    g.closePath();
+    g.fill();
+
+    // Hair highlight streaks (lighter brown)
+    g.strokeStyle = '#7a5236';
+    g.lineWidth = 2.2;
+    g.beginPath();
+    g.moveTo(-40, -115);
+    g.quadraticCurveTo(-5, -130, 35, -120);
+    g.moveTo(-25, -108);
+    g.quadraticCurveTo(10, -120, 45, -110);
+    g.stroke();
+
+    // Subtle hair shine
+    g.strokeStyle = 'rgba(180, 140, 100, 0.15)';
+    g.lineWidth = 3;
+    g.beginPath();
+    g.moveTo(-30, -118);
+    g.quadraticCurveTo(0, -128, 30, -118);
+    g.stroke();
+
+    // ── 6. Natural Eyebrows (Well-groomed, slightly arched) ──
+    g.strokeStyle = '#4a3020';
+    g.lineWidth = 3.8;
+    g.lineCap = 'round';
+    g.beginPath();
+    g.moveTo(-52, -54);
+    g.quadraticCurveTo(-35, -62, -12, -53);
+    g.moveTo(12, -53);
+    g.quadraticCurveTo(35, -62, 52, -54);
+    g.stroke();
+    // Brow hairs texture
+    g.strokeStyle = 'rgba(74, 48, 32, 0.3)';
+    g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(-48, -55); g.lineTo(-44, -58);
+    g.moveTo(-38, -57); g.lineTo(-34, -60);
+    g.moveTo(-28, -56); g.lineTo(-22, -57);
+    g.moveTo(22, -57); g.lineTo(28, -56);
+    g.moveTo(34, -60); g.lineTo(38, -57);
+    g.moveTo(44, -58); g.lineTo(48, -55);
+    g.stroke();
+
+    // ── 7. Eyes (Warm hazel-green, matching reference) ──
+    drawEyes(g, -32, 32, -37, blink, head.gazeX, head.gazeY, '#5b7a5c');
+
+    // ── 8. Nose (Natural, well-proportioned) ──
+    g.strokeStyle = 'rgba(168, 92, 60, 0.40)';
+    g.lineWidth = 2.5;
+    g.lineCap = 'round';
+    g.beginPath();
+    g.moveTo(0, -34);
+    g.quadraticCurveTo(1, -15, 0, -3);
+    g.quadraticCurveTo(4, 0, 8, 2);
+    g.stroke();
+
+    // Nose bridge shadow
+    g.strokeStyle = 'rgba(168, 92, 60, 0.12)';
+    g.lineWidth = 8;
+    g.beginPath();
+    g.moveTo(-2, -30);
+    g.lineTo(-1, -10);
+    g.stroke();
+
+    // Nostril curves
+    g.fillStyle = 'rgba(140, 70, 45, 0.35)';
+    g.beginPath();
+    g.arc(-6, 3, 2.5, 0, Math.PI * 2);
+    g.arc(6, 3, 2.5, 0, Math.PI * 2);
+    g.fill();
+
+    // ── 9. Natural Smile Lines (matching reference — warm smile) ──
+    g.strokeStyle = 'rgba(168, 92, 60, 0.15)';
+    g.lineWidth = 1.5;
+    g.beginPath();
+    g.moveTo(-30, 8);
+    g.quadraticCurveTo(-28, 28, -22, 38);
+    g.moveTo(30, 8);
+    g.quadraticCurveTo(28, 28, 22, 38);
+    g.stroke();
+
+    // ── 10. Photorealistic Synchronized Mouth & Visemes ──
+    drawMouth(g, 0, 31, mouthEnergy, '#c0625a');
+}
+
+function drawEyes(g, leftX, rightX, y, blink, gazeX, gazeY, irisColor) {
+    const eyeWidth = 18;
+    const eyeHeight = 10.5 * (1.0 - blink);
+
+    [leftX, rightX].forEach(x => {
+        // Eye Sclera (White)
+        g.fillStyle = '#ffffff';
+        g.beginPath();
+        g.ellipse(x, y, eyeWidth, Math.max(1, eyeHeight), 0, 0, Math.PI * 2);
+        g.fill();
+
+        if (blink < 0.85) {
+            // Iris (Warm Hazel / Slate Blue)
+            g.fillStyle = irisColor;
+            g.beginPath();
+            g.arc(x + gazeX, y + gazeY, 6.8, 0, Math.PI * 2);
+            g.fill();
+
+            // Pupil
+            g.fillStyle = '#0f172a';
+            g.beginPath();
+            g.arc(x + gazeX, y + gazeY, 3.4, 0, Math.PI * 2);
+            g.fill();
+
+            // Specular corneal highlight
+            g.fillStyle = 'rgba(255, 255, 255, 0.95)';
+            g.beginPath();
+            g.arc(x + gazeX - 2, y + gazeY - 2, 1.8, 0, Math.PI * 2);
+            g.fill();
+        }
+
+        // Upper Eyelash / Lid Contour
+        g.strokeStyle = '#1e293b';
+        g.lineWidth = 2.4;
+        g.beginPath();
+        g.moveTo(x - eyeWidth, y);
+        g.quadraticCurveTo(x, y - eyeHeight * 1.25, x + eyeWidth, y);
+        g.stroke();
+    });
+}
+
+function drawMouth(g, x, y, energy, lipColor) {
+    const openH = energy * 22; // 0px to 22px vertical jaw drop
+    const halfW = 23 + energy * 4;
+
+    if (energy > 0.08) {
+        // Oral cavity interior
+        g.fillStyle = '#3a0d12';
+        g.beginPath();
+        g.ellipse(x, y, halfW - 2, openH, 0, 0, Math.PI * 2);
+        g.fill();
+
+        // Upper teeth
+        g.fillStyle = '#f8fafc';
+        g.fillRect(x - 14, y - openH * 0.7, 28, 5);
+
+        // Lower teeth
+        if (openH > 10) {
+            g.fillRect(x - 11, y + openH * 0.4, 22, 4);
+        }
+    }
+
+    // Upper Lip
+    g.fillStyle = lipColor;
+    g.beginPath();
+    g.moveTo(x - halfW, y);
+    g.quadraticCurveTo(x, y - 6 - openH * 0.3, x + halfW, y);
+    g.quadraticCurveTo(x, y - openH * 0.4, x - halfW, y);
+    g.fill();
+
+    // Lower Lip
+    g.beginPath();
+    g.moveTo(x - halfW, y);
+    g.quadraticCurveTo(x, y + 8 + openH * 0.6, x + halfW, y);
+    g.quadraticCurveTo(x, y + openH * 0.4, x - halfW, y);
+    g.fill();
+}
+
+function drawForegroundDesk(g, w, h) {
+    // Executive Mahogany Desk Surface in Foreground
+    const deskH = 65;
+    const deskY = h - deskH;
+
+    const deskGrad = g.createLinearGradient(0, deskY, 0, h);
+    deskGrad.addColorStop(0, '#3e2723');
+    deskGrad.addColorStop(0.3, '#4e342e');
+    deskGrad.addColorStop(1, '#271714');
+    g.fillStyle = deskGrad;
+    g.fillRect(0, deskY, w, deskH);
+
+    // Polished desk edge bevel line
+    g.strokeStyle = '#6d4c41';
+    g.lineWidth = 3;
+    g.beginPath();
+    g.moveTo(0, deskY);
+    g.lineTo(w, deskY);
+    g.stroke();
+
+    // ── Suited Arms / Sleeves on Desk ──
+    // Left suit sleeve
+    g.fillStyle = '#1b2a4a';
+    g.beginPath();
+    g.moveTo(w * 0.28, deskY + 4);
+    g.quadraticCurveTo(w * 0.35, deskY - 2, w * 0.42, deskY + 10);
+    g.lineTo(w * 0.42, deskY + 30);
+    g.lineTo(w * 0.28, deskY + 28);
+    g.closePath();
+    g.fill();
+
+    // Left shirt cuff (light blue, peeking out)
+    g.fillStyle = '#bfdbfe';
+    g.fillRect(w * 0.38, deskY + 10, 18, 8);
+
+    // Left Hand
+    g.fillStyle = '#dda07c';
+    g.beginPath();
+    g.ellipse(w * 0.41, deskY + 22, 26, 12, -0.15, 0, Math.PI * 2);
+    g.fill();
+
+    // Right suit sleeve
+    g.fillStyle = '#1b2a4a';
+    g.beginPath();
+    g.moveTo(w * 0.72, deskY + 4);
+    g.quadraticCurveTo(w * 0.65, deskY - 2, w * 0.58, deskY + 10);
+    g.lineTo(w * 0.58, deskY + 30);
+    g.lineTo(w * 0.72, deskY + 28);
+    g.closePath();
+    g.fill();
+
+    // Right shirt cuff
+    g.fillStyle = '#bfdbfe';
+    g.fillRect(w * 0.58, deskY + 10, 18, 8);
+
+    // Right Hand
+    g.beginPath();
+    g.fillStyle = '#dda07c';
+    g.ellipse(w * 0.59, deskY + 22, 26, 12, 0.15, 0, Math.PI * 2);
+    g.fill();
+
+    // Laptop edge / Professional Notebook
+    g.fillStyle = '#1e293b';
+    g.fillRect(w * 0.44, deskY + 14, 120, 42);
+    g.strokeStyle = '#475569';
+    g.lineWidth = 2;
+    g.strokeRect(w * 0.44, deskY + 14, 120, 42);
+    // Laptop screen glow
+    g.fillStyle = 'rgba(59, 130, 246, 0.08)';
+    g.fillRect(w * 0.445, deskY + 16, 116, 38);
+}
+
+// Start 60fps rendering loop
+renderAvatar(performance.now());
+
+/*───────────────────────────────────────────────────────────────
+  STUDENT SELF-VIEW (PICTURE-IN-PICTURE WEBCAM)
+───────────────────────────────────────────────────────────────*/
+let localMediaStream = null;
+let isCameraActive = false;
+
+async function toggleStudentCamera() {
+    const videoEl = document.getElementById('selfVideo');
+    const phEl = document.getElementById('selfPlaceholder');
+    const btnLabel = document.getElementById('camBtnLabel');
+
+    if (!isCameraActive) {
+        try {
+            localMediaStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+            videoEl.srcObject = localMediaStream;
+            videoEl.classList.remove('d-none');
+            phEl.classList.add('d-none');
+            isCameraActive = true;
+            btnLabel.textContent = 'Hide Self';
+        } catch (err) {
+            console.warn('Camera access denied or unavailable:', err);
+            if (window.showToast) window.showToast('Camera Info', 'Camera permission not granted. Voice mode remains 100% active.', 'info');
+        }
+    } else {
+        if (localMediaStream) {
+            localMediaStream.getTracks().forEach(track => track.stop());
+            localMediaStream = null;
+        }
+        videoEl.classList.add('d-none');
+        phEl.classList.remove('d-none');
+        isCameraActive = false;
+        btnLabel.textContent = 'Self View';
+    }
+}
+
+/*───────────────────────────────────────────────────────────────
+  SESSION TIMER
+───────────────────────────────────────────────────────────────*/
+let timerInterval = null;
+function updateTimer() {
+    if (!interviewState.startTime || interviewState.isPaused) return;
+    const elapsed = Math.floor((Date.now() - interviewState.startTime) / 1000);
+    const mins = String(Math.floor(elapsed / 60)).padStart(2, '0');
+    const secs = String(elapsed % 60).padStart(2, '0');
+    document.getElementById('sessionTimer').textContent = `${mins}:${secs}`;
+}
+
+/*───────────────────────────────────────────────────────────────
+  AI STATUS INDICATOR
+───────────────────────────────────────────────────────────────*/
+function setAiStatus(status) {
+    const el  = document.getElementById('aiStatus');
+    const viz = document.getElementById('audioVisualizer');
+    const map = {
+        listening: { cls: 'dot-listening', text: 'Listening to your response...' },
+        speaking:  { cls: 'dot-speaking',  text: 'Alex Vance is speaking...' },
+        thinking:  { cls: 'dot-thinking',  text: 'Evaluating technical response...' },
+        waiting:   { cls: 'dot-waiting',   text: 'Waiting for your answer...' }
+    };
+    const s = map[status] || map.waiting;
+    el.innerHTML = `<span class="dot ${s.cls}"></span>${s.text}`;
+    viz.classList.toggle('active', status === 'speaking');
+}
+
+/*───────────────────────────────────────────────────────────────
+  CONVERSATION PANEL
+───────────────────────────────────────────────────────────────*/
+function addToTranscript(sender, message) {
+    const body = document.getElementById('convoBody');
+    if (interviewState.transcript.length === 0) body.innerHTML = '';
+
+    const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const isAi = sender === 'ai';
+    const wrap = document.createElement('div');
+    wrap.className = 'd-flex flex-column';
+
+    let qBadge = '';
+    if (isAi && interviewState.currentQuestion > 0) {
+        qBadge = `<span class="msg-qnum">Q${interviewState.currentQuestion}</span>`;
+    }
+
+    wrap.innerHTML = `
+        ${qBadge}
+        <div class="msg-bubble ${isAi ? 'msg-ai' : 'msg-student'}">
+            ${escapeHtml(message)}
+        </div>
+        <div class="msg-meta ${isAi ? 'text-start' : 'text-end'}">
+            ${isAi ? '<i class="bi bi-person-badge me-1"></i>Alex Vance' : '<i class="bi bi-person me-1"></i>You'} · ${time}
+        </div>`;
+
+    body.appendChild(wrap);
+    body.scrollTop = body.scrollHeight;
+
+    interviewState.transcript.push({ sender, message, time });
+}
+
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text || '';
+    return div.innerHTML;
+}
+
+/*───────────────────────────────────────────────────────────────
+  START INTERVIEW
+───────────────────────────────────────────────────────────────*/
+async function startInterview() {
+    if (interviewState.isStarted) return;
+    interviewState.isStarted = true;
+    interviewState.startTime = Date.now();
+    timerInterval = setInterval(updateTimer, 1000);
+
+    const btn = document.getElementById('btnStartInterview');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="bi bi-hourglass-split me-1"></i>Live Session Active';
+    btn.classList.replace('btn-success', 'btn-secondary');
+
+    setAiStatus('thinking');
+
+    try {
+        const resp = await apiFetch(`/api/interview/${interviewState.interviewId}/chat`, {
+            method: 'POST',
+            body: JSON.stringify({ message: '__START__' })
+        });
+        handleAiResponse(resp);
+    } catch (err) {
+        console.error('Failed to start interview:', err);
+        setAiStatus('waiting');
+        if (window.showToast) window.showToast('Error', 'Failed to start interview. Please refresh and try again.', 'danger');
+    }
+}
+
+/*───────────────────────────────────────────────────────────────
+  HANDLE AI RESPONSE & SPEECH SYNTHESIS
+───────────────────────────────────────────────────────────────*/
+function handleAiResponse(resp) {
+    const aiMessage   = resp.message || resp.aiResponse || resp.question || '';
+    const qNum        = resp.questionNumber || (interviewState.currentQuestion + 1);
+    const totalQ      = resp.totalQuestions || interviewState.totalQuestions;
+    const isFinished  = resp.finished || resp.isComplete || false;
+
+    interviewState.currentQuestion = qNum;
+    interviewState.totalQuestions  = totalQ;
+    interviewState.lastAiMessage   = aiMessage;
+
+    document.getElementById('qCurrent').textContent = qNum;
+    document.getElementById('qTotal').textContent   = totalQ > 0 ? totalQ : '4';
+    document.getElementById('questionBadge').textContent = `Q${qNum}`;
+    document.getElementById('currentQuestionText').textContent = resp.question || aiMessage;
+
+    addToTranscript('ai', aiMessage);
+
+    // Clear previous candidate answer input for the new question
+    clearAnswerInput();
+
+    if (isFinished) {
+        endInterview();
+        return;
+    }
+
+    displayAiResponse(aiMessage);
+}
+
+function displayAiResponse(text) {
+    if (interviewState.isMuted) {
+        setAiStatus('waiting');
+        return;
+    }
+    speakText(text);
+}
+
+function speakText(text) {
+    if (!('speechSynthesis' in window)) {
+        setAiStatus('waiting');
+        return;
+    }
+    window.speechSynthesis.cancel();
+
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.rate  = 0.94;
+    utterance.pitch = 0.96; // Masculine professional tone
+    utterance.lang  = 'en-US';
+
+    const voices = speechSynthesis.getVoices();
+    const mVoice = voices.find(v => v.lang.startsWith('en') && (v.name.includes('Male') || v.name.includes('David') || v.name.includes('Guy') || v.name.includes('Google UK English Male')));
+    if (mVoice) utterance.voice = mVoice;
+
+    utterance.onstart = () => {
+        interviewState.isAiSpeaking = true;
+        setAiStatus('speaking');
+        // Disable mic while interviewer speaks
+        if (interviewState.isRecording) stopRecording();
+    };
+    utterance.onend = () => {
+        interviewState.isAiSpeaking = false;
+        setAiStatus('listening');
+        // Auto-start microphone if user preferred voice mode
+        if (interviewState.mode === 'voice' && !interviewState.isPaused) {
+            startRecording();
+        }
+    };
+    utterance.onerror = () => {
+        interviewState.isAiSpeaking = false;
+        setAiStatus('waiting');
+    };
+
+    speechSynthesis.speak(utterance);
+}
+
+if ('speechSynthesis' in window) {
+    speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices();
+}
+
+/*───────────────────────────────────────────────────────────────
+  SPEECH RECOGNITION (STT) & VOICE-TO-TRANSCRIPT WORKFLOW
+───────────────────────────────────────────────────────────────*/
+let recognition = null;
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+let autoSubmitTimer = null;
+let silenceTimer = null;
+
+if (SpeechRecognition) {
+    recognition = new SpeechRecognition();
+    recognition.continuous     = true;
+    recognition.interimResults = true;
+    recognition.lang           = 'en-US';
+
+    recognition.onresult = (event) => {
+        let interim = '';
+        let finalizedSegment = '';
+
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+            if (event.results[i].isFinal) {
+                finalizedSegment += event.results[i][0].transcript + ' ';
+            } else {
+                interim += event.results[i][0].transcript;
+            }
+        }
+
+        // Show live interim words in preview banner
+        const preview = finalizedSegment + '<span class="text-primary fw-semibold">' + interim + '</span>';
+        document.getElementById('liveTranscript').innerHTML = preview || '<span class="text-muted">Listening to your voice...</span>';
+
+        // When speech segment finalizes, append directly to the editable answer textarea
+        if (finalizedSegment.trim()) {
+            const input = document.getElementById('studentAnswerInput');
+            const currentVal = input.value.trim();
+            input.value = currentVal ? (currentVal + ' ' + finalizedSegment.trim()) : finalizedSegment.trim();
+            updateWordCount();
+
+            // Trigger silence detection for optional auto-submit
+            checkAutoSubmitTrigger();
+        }
+    };
+
+    recognition.onerror = (event) => {
+        console.warn('Speech recognition warning:', event.error);
+        if (event.error !== 'no-speech') {
+            stopRecording();
+        }
+    };
+
+    recognition.onend = () => {
+        if (interviewState.isRecording && !interviewState.isAiSpeaking && !interviewState.isPaused) {
+            try { recognition.start(); } catch(e) { stopRecording(); }
+        }
+    };
+}
+
+function toggleRecording() {
+    if (!interviewState.isStarted) {
+        if (window.showToast) window.showToast('Not Started', 'Click "Start Interview" to begin.', 'warning');
+        else alert('Please click "Start Interview" to begin.');
+        return;
+    }
+    if (!recognition) {
+        if (window.showToast) window.showToast('Microphone Fallback', 'Speech recognition not supported in this browser. Please type your answer.', 'warning');
+        return;
+    }
+    interviewState.isRecording ? stopRecording() : startRecording();
+}
+
+function startRecording() {
+    if (interviewState.isAiSpeaking) {
+        window.speechSynthesis.cancel();
+        interviewState.isAiSpeaking = false;
+    }
+    cancelAutoSubmit();
+    interviewState.isRecording = true;
+    document.getElementById('micBtn').classList.add('recording');
+    document.getElementById('voiceIndicator').classList.add('active');
+    document.getElementById('micLabel').textContent = 'Listening... Speak now';
+    setAiStatus('listening');
+    try { recognition.start(); } catch (e) {}
+}
+
+function stopRecording() {
+    interviewState.isRecording = false;
+    document.getElementById('micBtn').classList.remove('recording');
+    document.getElementById('voiceIndicator').classList.remove('active');
+    document.getElementById('micLabel').textContent = 'Click to speak';
+    setAiStatus('waiting');
+    try { recognition.stop(); } catch (e) {}
+}
+
+/*───────────────────────────────────────────────────────────────
+  ANSWER INPUT & WORD COUNT
+───────────────────────────────────────────────────────────────*/
+const answerInputEl = document.getElementById('studentAnswerInput');
+answerInputEl.addEventListener('input', () => {
+    updateWordCount();
+    cancelAutoSubmit();
+});
+
+function updateWordCount() {
+    const text = document.getElementById('studentAnswerInput').value.trim();
+    const count = text ? text.split(/\s+/).length : 0;
+    document.getElementById('charCountLabel').textContent = `${count} word${count === 1 ? '' : 's'}`;
+}
+
+function clearAnswerInput() {
+    document.getElementById('studentAnswerInput').value = '';
+    document.getElementById('liveTranscript').innerHTML = '<span class="text-muted">Speech recognition preview will appear here as you talk...</span>';
+    updateWordCount();
+    cancelAutoSubmit();
+}
+
+/*───────────────────────────────────────────────────────────────
+  OPTIONAL AUTO-SUBMIT WITH SILENCE COUNTDOWN
+───────────────────────────────────────────────────────────────*/
+function checkAutoSubmitTrigger() {
+    const isAutoEnabled = document.getElementById('autoSubmitCheck')?.checked;
+    if (!isAutoEnabled) return;
+
+    clearTimeout(silenceTimer);
+    silenceTimer = setTimeout(() => {
+        const text = document.getElementById('studentAnswerInput').value.trim();
+        if (text && !interviewState.isSubmitting) {
+            startAutoSubmitCountdown();
+        }
+    }, 2000); // 2s of silence after speech ends
+}
+
+function startAutoSubmitCountdown() {
+    let remaining = 3;
+    const alertEl = document.getElementById('autoSubmitAlert');
+    const msgEl = document.getElementById('autoSubmitMsg');
+    alertEl.classList.remove('d-none');
+    alertEl.classList.add('d-flex');
+    msgEl.innerHTML = `<i class="bi bi-stopwatch me-1"></i>Auto-submitting in ${remaining} seconds...`;
+
+    clearInterval(autoSubmitTimer);
+    autoSubmitTimer = setInterval(() => {
+        remaining--;
+        if (remaining > 0) {
+            msgEl.innerHTML = `<i class="bi bi-stopwatch me-1"></i>Auto-submitting in ${remaining} seconds...`;
+        } else {
+            clearInterval(autoSubmitTimer);
+            alertEl.classList.add('d-none');
+            alertEl.classList.remove('d-flex');
+            submitCurrentAnswer();
+        }
+    }, 1000);
+}
+
+function cancelAutoSubmit() {
+    clearTimeout(silenceTimer);
+    clearInterval(autoSubmitTimer);
+    const alertEl = document.getElementById('autoSubmitAlert');
+    if (alertEl) {
+        alertEl.classList.add('d-none');
+        alertEl.classList.remove('d-flex');
+    }
+}
+
+/*───────────────────────────────────────────────────────────────
+  SUBMIT ANSWER (MANUAL OR AUTO)
+───────────────────────────────────────────────────────────────*/
+async function submitCurrentAnswer() {
+    if (interviewState.isSubmitting) return;
+
+    const answerText = document.getElementById('studentAnswerInput').value.trim();
+    if (!answerText) {
+        if (window.showToast) window.showToast('Answer Required', 'Please speak or type your technical answer before submitting.', 'warning');
+        else alert('Please enter or speak your answer first.');
+        return;
+    }
+
+    interviewState.isSubmitting = true;
+    cancelAutoSubmit();
+    if (interviewState.isRecording) stopRecording();
+
+    const submitBtn = document.getElementById('btnSubmitAnswer');
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Evaluating...';
+
+    addToTranscript('student', answerText);
+    setAiStatus('thinking');
+
+    try {
+        const resp = await apiFetch(`/api/interview/${interviewState.interviewId}/chat`, {
+            method: 'POST',
+            body: JSON.stringify({ message: answerText })
+        });
+        handleAiResponse(resp);
+    } catch (err) {
+        console.error('Failed to submit answer:', err);
+        setAiStatus('waiting');
+        if (window.showToast) window.showToast('Error', 'Failed to submit answer. Please try again.', 'danger');
+    } finally {
+        interviewState.isSubmitting = false;
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<i class="bi bi-send-fill me-1"></i>Submit Answer';
+    }
+}
+
+function repeatQuestion() {
+    if (interviewState.lastAiMessage) {
+        displayAiResponse(interviewState.lastAiMessage);
+    }
+}
+
+function skipQuestion() {
+    document.getElementById('studentAnswerInput').value = "I don't know the exact answer to this question, but I would like to proceed to the next topic.";
+    updateWordCount();
+    submitCurrentAnswer();
+}
+
+function toggleMute() {
+    interviewState.isMuted = !interviewState.isMuted;
+    const btn = document.getElementById('btnMute');
+    if (interviewState.isMuted) {
+        btn.innerHTML = '<i class="bi bi-volume-mute-fill me-1"></i>Unmute Audio';
+        btn.classList.replace('btn-outline-secondary', 'btn-secondary');
+        window.speechSynthesis.cancel();
+    } else {
+        btn.innerHTML = '<i class="bi bi-volume-up-fill me-1"></i>Mute Audio';
+        btn.classList.replace('btn-secondary', 'btn-outline-secondary');
+    }
+}
+
+function togglePause() {
+    interviewState.isPaused = !interviewState.isPaused;
+    const btn = document.getElementById('btnPause');
+    if (interviewState.isPaused) {
+        btn.innerHTML = '<i class="bi bi-play-fill me-1"></i>Resume';
+        btn.classList.replace('btn-outline-warning', 'btn-warning');
+        window.speechSynthesis.cancel();
+        if (interviewState.isRecording) stopRecording();
+        cancelAutoSubmit();
+    } else {
+        btn.innerHTML = '<i class="bi bi-pause-fill me-1"></i>Pause';
+        btn.classList.replace('btn-warning', 'btn-outline-warning');
+    }
+}
+
+/*───────────────────────────────────────────────────────────────
+  END INTERVIEW & SCORECARD MODAL
+───────────────────────────────────────────────────────────────*/
+function confirmEndInterview() {
+    if (!interviewState.isStarted) return;
+    if (confirm('Conclude this interview session and generate your placement readiness scorecard?')) {
+        endInterview();
+    }
+}
+
+async function endInterview() {
+    if (interviewState.isRecording) stopRecording();
+    window.speechSynthesis.cancel();
+    clearInterval(timerInterval);
+    cancelAutoSubmit();
+
+    setAiStatus('thinking');
+    if (window.showToast) window.showToast('Evaluating', 'AI is computing your 5-category evaluation...', 'info');
+
+    try {
+        const resp = await apiFetch(`/api/interview/${interviewState.interviewId}/end`, {
+            method: 'POST'
+        });
+        showEvaluation(resp);
+    } catch (err) {
+        console.error('Failed to finalize interview:', err);
+        setAiStatus('waiting');
+        if (window.showToast) window.showToast('Error', 'Failed to calculate final evaluation.', 'danger');
+    }
+}
+
+function showEvaluation(data) {
+    const overall = Math.round(data.overallScore || 0);
+
+    const circle = document.getElementById('overallScoreCircle');
+    document.getElementById('overallScoreValue').textContent = overall + '%';
+    if (overall >= 75)      circle.style.background = 'linear-gradient(135deg,#2e7d32,#1b5e20)';
+    else if (overall >= 50) circle.style.background = 'linear-gradient(135deg,#ed6c02,#e65100)';
+    else                    circle.style.background = 'linear-gradient(135deg,#d32f2f,#b71c1c)';
+
+    const badge = document.getElementById('resultBadge');
+    if (overall >= 75) {
+        badge.textContent = '✅ PASS (Placement Ready)';
+        badge.className = 'eval-badge eval-badge-pass';
+    } else if (overall >= 50) {
+        badge.textContent = '⚠️ NEEDS IMPROVEMENT';
+        badge.className = 'eval-badge eval-badge-needs';
+    } else {
+        badge.textContent = '❌ FAIL';
+        badge.className = 'eval-badge eval-badge-fail';
+    }
+
+    // Exact Percentages & Counts (Section 10 Formulation)
+    const evaluated = (data.correctAnswers || 0) + (data.partialAnswers || 0) + (data.incorrectAnswers || 0);
+    if (evaluated > 0) {
+        document.getElementById('statCorrectPct').textContent = (data.correctPercentage !== undefined ? data.correctPercentage : 0) + '%';
+        document.getElementById('statPartialPct').textContent = (data.partialPercentage !== undefined ? data.partialPercentage : 0) + '%';
+        document.getElementById('statWrongPct').textContent   = (data.wrongPercentage !== undefined ? data.wrongPercentage : 0) + '%';
+    } else {
+        document.getElementById('statCorrectPct').textContent = 'N/A';
+        document.getElementById('statPartialPct').textContent = 'N/A';
+        document.getElementById('statWrongPct').textContent   = 'N/A';
+    }
+
+    document.getElementById('statCorrectCount').textContent = (data.correctAnswers || 0) + ' questions';
+    document.getElementById('statPartialCount').textContent = (data.partialAnswers || 0) + ' questions';
+    document.getElementById('statWrongCount').textContent   = (data.incorrectAnswers || 0) + ' questions';
+    document.getElementById('statUnansweredCount').textContent = (data.unansweredQuestions !== undefined ? data.unansweredQuestions : 0);
+
+    // 5 Categories Breakdown
+    const categories = data.categoryScores || {
+        'Technical Knowledge (25%)': data.technicalScore || 80,
+        'Problem Solving (25%)': data.problemSolvingScore || 75,
+        'DSA Understanding (20%)': data.dsaScore || 78,
+        'Communication (15%)': data.communicationScore || 82,
+        'Conceptual Clarity (15%)': data.conceptualClarityScore || 76
+    };
+    const container = document.getElementById('categoryScoresContainer');
+    container.innerHTML = '';
+    const colors = ['#1565c0', '#2e7d32', '#7b1fa2', '#00897b', '#ed6c02'];
+    let colorIdx = 0;
+    for (const [cat, score] of Object.entries(categories)) {
+        const color = colors[colorIdx++ % colors.length];
+        const sc = Math.round(score);
+        container.innerHTML += `
+            <div class="d-flex align-items-center gap-3 mb-2">
+                <span class="small fw-semibold" style="min-width:210px;">${escapeHtml(cat)}</span>
+                <div class="score-bar-track flex-grow-1">
+                    <div class="score-bar-fill" style="width:${sc}%;background:${color};"></div>
+                </div>
+                <span class="small fw-bold" style="min-width:45px;color:${color};text-align:right;">${sc}%</span>
+            </div>`;
+    }
+
+    const strongList = document.getElementById('strongTopics');
+    strongList.innerHTML = '';
+    (data.strongestTopics || ['Core Data Structures & Algorithmic Patterns', 'Structured Communication']).forEach(t => {
+        strongList.innerHTML += `<li>${escapeHtml(t)}</li>`;
+    });
+
+    const weakList = document.getElementById('weakTopics');
+    weakList.innerHTML = '';
+    (data.weakestTopics || ['Edge case boundary verification', 'Concurrency synchronization']).forEach(t => {
+        weakList.innerHTML += `<li>${escapeHtml(t)}</li>`;
+    });
+
+    const recList = document.getElementById('recommendations');
+    recList.innerHTML = '';
+    (data.recommendations || ['Solve 2-3 medium difficulty questions daily on Placement DSA', 'Practice articulating Big-O complexities out loud']).forEach(r => {
+        recList.innerHTML += `<li>${escapeHtml(r)}</li>`;
+    });
+
+    const modal = new bootstrap.Modal(document.getElementById('evaluationModal'));
+    modal.show();
+}
+
+async function apiFetch(url, options = {}) {
+    const headers = {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+    };
+    if (csrfToken && csrfHeader) {
+        headers[csrfHeader] = csrfToken;
+    }
+    const resp = await fetch(url, { ...options, headers });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    return resp.json();
+}
+</script>
+
+</body>
+</html>

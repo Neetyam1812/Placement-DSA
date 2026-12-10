@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Daily DSA Challenge')}"></head>
+<body>
+
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="dashboard-layout">
+    <aside th:replace="~{fragments/layout :: sidebar('daily')}"></aside>
+
+    <main class="main-content">
+        <div class="container-fluid max-w-1200">
+            <!-- Page Header -->
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-2 border-bottom">
+                <div>
+                    <h3 class="fw-bold mb-1"><i class="bi bi-fire text-danger me-2"></i> Daily DSA Challenge</h3>
+                    <p class="text-muted mb-0 small">Solve today's curated interview problem to maintain your daily streak and master algorithmic patterns.</p>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge bg-danger bg-opacity-10 text-danger border border-danger px-3 py-2 fs-6 rounded-pill">
+                        <i class="bi bi-fire me-1 streak-glow"></i> Streak: <span th:text="${user != null ? user.streak : 0}">0</span> Days
+                    </span>
+                </div>
+            </div>
+
+            <!-- TODAY'S FEATURED CHALLENGE CARD -->
+            <div class="card border-primary border-2 shadow-sm rounded-4 mb-4 overflow-hidden bg-white">
+                <div class="card-header bg-primary bg-opacity-10 py-3 border-bottom border-primary border-opacity-25 d-flex justify-content-between align-items-center">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge bg-danger text-white px-3 py-2"><i class="bi bi-fire me-1"></i> Today's Challenge — Day <span th:text="${todayChallenge != null ? todayChallenge.dayNumber : 24}">24</span></span>
+                        <span th:if="${problem != null && problem.difficulty != null && problem.difficulty.equalsIgnoreCase('Easy')}" class="badge badge-easy">Easy</span>
+                        <span th:if="${problem != null && problem.difficulty != null && problem.difficulty.equalsIgnoreCase('Medium')}" class="badge badge-medium">Medium</span>
+                        <span th:if="${problem != null && problem.difficulty != null && problem.difficulty.equalsIgnoreCase('Hard')}" class="badge badge-hard">Hard</span>
+                    </div>
+                    <span class="text-muted small fw-semibold">Target: <strong class="text-dark">20 mins</strong></span>
+                </div>
+
+                <div class="card-body p-4 p-md-5">
+                    <div class="row align-items-center g-4">
+                        <div class="col-lg-8">
+                            <h2 class="fw-bold text-dark mb-2" th:text="${problem != null ? problem.title : 'Two Sum'}">Two Sum</h2>
+
+                            <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+                                <span class="badge bg-light text-dark border px-3 py-2"><i class="bi bi-tag-fill text-muted me-1"></i> Topic: <strong th:text="${problem != null ? problem.topic : 'Arrays'}">Arrays</strong></span>
+                                <div class="d-flex flex-wrap gap-1" th:if="${problem != null && problem.companies != null}">
+                                    <span th:each="c : ${problem.companies}" class="badge badge-company" th:text="${c.name}">Amazon</span>
+                                </div>
+                            </div>
+
+                            <div class="text-muted mb-4 small" th:utext="${problem != null ? problem.description : 'Given an array of integers nums and an integer target, return indices of the two numbers such that they add up to target.'}">
+                                Problem description statement.
+                            </div>
+
+                            <div class="row g-3 mb-4">
+                                <div class="col-sm-6">
+                                    <div class="p-3 bg-light rounded-3 border">
+                                        <div class="text-muted small fw-bold mb-1"><i class="bi bi-stopwatch text-primary me-1"></i> Time Target:</div>
+                                        <div class="fw-bold text-dark" th:text="${problem != null ? problem.expectedTimeComplexity : 'O(n)'}">O(n)</div>
+                                    </div>
+                                </div>
+                                <div class="col-sm-6">
+                                    <div class="p-3 bg-light rounded-3 border">
+                                        <div class="text-muted small fw-bold mb-1"><i class="bi bi-memory text-primary me-1"></i> Space Target:</div>
+                                        <div class="fw-bold text-dark" th:text="${problem != null ? problem.expectedSpaceComplexity : 'O(n)'}">O(n)</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="d-flex flex-wrap gap-3 align-items-center">
+                                <a th:href="@{${problem != null ? '/solve/' + problem.id : '/solve/1'}}" class="btn btn-brand-primary btn-lg px-4 py-2">
+                                    <i class="bi bi-play-circle-fill me-2"></i> Solve Today's Challenge
+                                </a>
+                                <a th:href="@{${problem != null ? '/solve/' + problem.id + '#tab-hints' : '/solve/1#tab-hints'}}" class="btn btn-outline-custom">
+                                    <i class="bi bi-lightbulb-fill text-warning me-1"></i> Unlock Hints (5 Tiers)
+                                </a>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-4">
+                            <div class="card p-4 bg-light border rounded-4 text-center">
+                                <div class="badge bg-warning bg-opacity-25 text-danger p-3 rounded-circle fs-2 mx-auto mb-3" style="width: 70px; height: 70px; display: flex; align-items: center; justify-content: center;">
+                                    <i class="bi bi-trophy-fill"></i>
+                                </div>
+                                <h5 class="fw-bold mb-1">Challenge Reward</h5>
+                                <p class="text-muted small mb-3">Solve today's challenge to maintain your streak and earn placement points.</p>
+                                <div class="d-flex justify-content-center gap-2 mb-3">
+                                    <span class="badge bg-success px-3 py-2">+50 XP</span>
+                                    <span class="badge bg-primary px-3 py-2">+1 Solved</span>
+                                </div>
+                                <div class="small text-muted">
+                                    <i class="bi bi-check2-circle text-success me-1"></i> 5-Level AI Hints Enabled
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Monthly Streak Tracker Visual -->
+            <div class="card p-4 border shadow-sm rounded-4 mb-4 bg-white">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                        <h5 class="fw-bold text-dark mb-1"><i class="bi bi-calendar-check-fill text-primary me-2"></i> Monthly Consistency Calendar</h5>
+                        <p class="text-muted small mb-0">Active Streak: <strong class="text-danger">🔥 <span th:text="${user != null ? user.streak : 0}">0</span> Days</strong></p>
+                    </div>
+                    <span class="badge bg-light text-dark border" th:text="${#temporals.format(#temporals.createNow(), 'MMMM yyyy')}">Current Month</span>
+                </div>
+
+                <div class="row g-2 text-center small">
+                    <!-- Day 1 to 24 (Sample representation) -->
+                    <div class="col" style="min-width: 40px;" th:each="i : ${#numbers.sequence(1, 24)}">
+                        <div th:class="${i <= 12} ? 'p-2 bg-success bg-opacity-10 text-success border border-success rounded-3 fw-bold' : (i == 24 ? 'p-2 bg-primary text-white rounded-3 fw-bold shadow-sm' : 'p-2 bg-light text-muted border rounded-3')">
+                            <span th:if="${i <= 12}">✓</span>
+                            <span th:if="${i == 24}">🔥</span>
+                            <span th:if="${i > 12 and i < 24}" th:text="${i}">13</span>
+                            <div style="font-size: 0.65rem;" th:text="'D' + ${i}">D1</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Past Daily Challenges Archive -->
+            <div class="card border shadow-sm rounded-4 overflow-hidden bg-white">
+                <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-clock-history text-primary me-2"></i> Daily Challenges Archive</h5>
+                    <span class="badge bg-light text-muted" th:text="${#lists.size(allProblems)} + ' Total Challenges'">20+ Challenges</span>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light small text-muted text-uppercase">
+                            <tr>
+                                <th style="width: 8%;">Day #</th>
+                                <th style="width: 35%;">Problem Title</th>
+                                <th style="width: 15%;">Topic</th>
+                                <th style="width: 15%;">Difficulty</th>
+                                <th style="width: 15%;">Companies</th>
+                                <th style="width: 12%; text-align: right;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="p, iter : ${allProblems}">
+                                <td>
+                                    <span class="badge bg-light text-dark border fw-bold" th:text="'Day ' + ${iter.count}">Day 1</span>
+                                </td>
+                                <td>
+                                    <a th:href="@{'/solve/' + ${p.id}}" class="fw-bold text-dark text-decoration-none hover-primary" th:text="${p.title}">
+                                        Two Sum
+                                    </a>
+                                </td>
+                                <td><span class="badge badge-tag" th:text="${p.topic}">Arrays</span></td>
+                                <td>
+                                    <span th:if="${p.difficulty != null && p.difficulty.equalsIgnoreCase('Easy')}" class="badge badge-easy">Easy</span>
+                                    <span th:if="${p.difficulty != null && p.difficulty.equalsIgnoreCase('Medium')}" class="badge badge-medium">Medium</span>
+                                    <span th:if="${p.difficulty != null && p.difficulty.equalsIgnoreCase('Hard')}" class="badge badge-hard">Hard</span>
+                                </td>
+                                <td>
+                                    <div class="d-flex flex-wrap gap-1">
+                                        <span th:each="c : ${p.companies}" class="badge badge-company" th:text="${c.name}">Amazon</span>
+                                        <span th:if="${p.companies == null or p.companies.isEmpty()}" class="badge bg-light text-muted">General</span>
+                                    </div>
+                                </td>
+                                <td style="text-align: right;">
+                                    <a th:href="@{'/solve/' + ${p.id}}" class="btn btn-sm btn-outline-primary">
+                                        Solve <i class="bi bi-arrow-right"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

@@ -1,0 +1,25 @@
+# Environment & Secrets
+.env
+.env.*
+
+# Build & Packaged Artifacts
+target/
+maven/
+*.zip
+*.log
+mvnw.cmd
+setup-lombok-for-eclipse.bat
+
+# Local Runtime Data & Docs
+data/
+docs/
+
+# Version Control & IDE Metadata
+.git/
+.vscode/
+.settings/
+.classpath
+.project
+.factorypath
+*.launch
+*.iml

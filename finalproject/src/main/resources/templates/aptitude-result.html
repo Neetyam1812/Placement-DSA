@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Aptitude Assessment Performance Report')}"></head>
+<body>
+
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<style>
+    .scorecard-hero {
+        background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+        color: #ffffff;
+    }
+    .metric-box {
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        border-radius: 1rem;
+        padding: 1.25rem;
+    }
+    .question-review-card {
+        border-radius: 1rem;
+        border: 2px solid #e2e8f0;
+        transition: all 0.2s ease;
+    }
+    .opt-pill {
+        padding: 0.75rem 1rem;
+        border-radius: 0.75rem;
+        border: 1.5px solid #CBD5E1;
+        background: #F8FAFC !important;
+        color: #0F172A !important;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+    .opt-pill strong,
+    .opt-pill span:not(.badge) {
+        color: #0F172A !important;
+    }
+    .opt-correct {
+        border-color: #16A34A !important;
+        background-color: #ECFDF5 !important;
+        color: #065F46 !important;
+        font-weight: 600;
+    }
+    .opt-correct strong,
+    .opt-correct span:not(.badge) {
+        color: #065F46 !important;
+    }
+    .opt-wrong-selected {
+        border-color: #DC2626 !important;
+        background-color: #FEF2F2 !important;
+        color: #991B1B !important;
+        font-weight: 600;
+    }
+    .opt-wrong-selected strong,
+    .opt-wrong-selected span:not(.badge) {
+        color: #991B1B !important;
+    }
+</style>
+
+<div class="container py-4 max-w-1000">
+
+    <!-- Top Assessment Summary Hero Card -->
+    <div class="card border-0 shadow-lg rounded-4 overflow-hidden mb-4 scorecard-hero p-4 p-md-5">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+            <div>
+                <span class="badge bg-primary bg-opacity-25 text-white border border-primary px-3 py-1 mb-2" th:text="${result.category}">
+                    Quantitative Aptitude
+                </span>
+                <span class="badge bg-light text-dark px-2 py-1 mb-2 ms-1" th:text="'Difficulty: ' + ${result.difficulty}">
+                    Medium
+                </span>
+                <h2 class="fw-bold mb-1">Aptitude Examination Scorecard</h2>
+                <p class="text-white text-opacity-75 mb-0 small">
+                    Completed on <span th:text="${#temporals.format(result.completedAt != null ? result.completedAt : #temporals.createNow(), 'dd MMMM yyyy, HH:mm')}">Date</span>
+                    • Time Elapsed: <strong th:text="${result.timeTakenSeconds != null ? result.timeTakenSeconds + 's' : '0s'}">120s</strong>
+                </p>
+            </div>
+
+            <!-- Performance Status Badge -->
+            <div class="text-md-end">
+                <div th:if="${result.performanceStatus == 'PASS'}" class="badge bg-success bg-opacity-25 text-success border border-success fs-5 px-4 py-2 rounded-pill">
+                    <i class="bi bi-patch-check-fill me-1"></i> PASS
+                </div>
+                <div th:if="${result.performanceStatus == 'NEEDS_IMPROVEMENT'}" class="badge bg-warning bg-opacity-25 text-warning border border-warning fs-5 px-4 py-2 rounded-pill">
+                    <i class="bi bi-exclamation-triangle-fill me-1"></i> NEEDS IMPROVEMENT
+                </div>
+                <div th:if="${result.performanceStatus == 'FAIL'}" class="badge bg-danger bg-opacity-25 text-danger border border-danger fs-5 px-4 py-2 rounded-pill">
+                    <i class="bi bi-x-circle-fill me-1"></i> FAIL
+                </div>
+            </div>
+        </div>
+
+        <!-- 4 Primary Metric Cards (All 3 percentages sum strictly to 100%) -->
+        <div class="row g-3">
+            <!-- Overall Score -->
+            <div class="col-6 col-md-3">
+                <div class="metric-box text-center">
+                    <div class="text-white text-opacity-75 small mb-1">Final Score</div>
+                    <h2 class="fw-bold text-primary mb-0" th:text="${result.score} + ' / 10'">8 / 10</h2>
+                    <span class="small text-white text-opacity-50">+1 mark per correct</span>
+                </div>
+            </div>
+
+            <!-- Correct % -->
+            <div class="col-6 col-md-3">
+                <div class="metric-box text-center">
+                    <div class="text-white text-opacity-75 small mb-1">Correct Answers</div>
+                    <h2 class="fw-bold text-success mb-0" th:text="${result.correctPercentage} + '%'">80.0%</h2>
+                    <span class="small text-white text-opacity-50" th:text="${result.correctCount} + ' of 10 correct'">8 of 10</span>
+                </div>
+            </div>
+
+            <!-- Wrong % -->
+            <div class="col-6 col-md-3">
+                <div class="metric-box text-center">
+                    <div class="text-white text-opacity-75 small mb-1">Wrong Answers</div>
+                    <h2 class="fw-bold text-danger mb-0" th:text="${result.wrongPercentage} + '%'">10.0%</h2>
+                    <span class="small text-white text-opacity-50" th:text="${result.wrongCount} + ' of 10 wrong'">1 of 10</span>
+                </div>
+            </div>
+
+            <!-- Unanswered % -->
+            <div class="col-6 col-md-3">
+                <div class="metric-box text-center">
+                    <div class="text-white text-opacity-75 small mb-1">Unanswered</div>
+                    <h2 class="fw-bold text-warning mb-0" th:text="${result.unansweredPercentage} + '%'">10.0%</h2>
+                    <span class="small text-white text-opacity-50" th:text="${result.unansweredCount} + ' skipped'">1 skipped</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Feedback callout -->
+        <div class="mt-4 p-3 rounded-3" style="background: rgba(255,255,255,0.06); border-left: 4px solid #3b82f6;">
+            <div class="fw-semibold small text-white-50">EVALUATION FEEDBACK</div>
+            <div class="text-white fs-6" th:text="${result.feedback}">Feedback text goes here.</div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="d-flex flex-wrap gap-2 mt-4 pt-2">
+            <a th:href="@{/aptitude/start(category=${result.category}, difficulty=${result.difficulty})}" class="btn btn-primary px-4">
+                <i class="bi bi-arrow-repeat me-1"></i> Take Fresh Exam in this Category
+            </a>
+            <a th:href="@{/aptitude/history}" class="btn btn-outline-light px-3">
+                <i class="bi bi-clock-history me-1"></i> Exam History
+            </a>
+            <a th:href="@{/aptitude}" class="btn btn-outline-secondary px-3 text-white">
+                <i class="bi bi-grid-fill me-1"></i> All Categories
+            </a>
+            <a th:href="@{/dashboard}" class="btn btn-outline-secondary px-3 text-white ms-auto">
+                Dashboard <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+        </div>
+    </div>
+
+    <!-- Category Performance Breakdown (if available) -->
+    <div th:if="${result.categoryScores != null and !result.categoryScores.isEmpty()}" class="card p-4 border shadow-sm rounded-4 bg-white mb-4">
+        <h5 class="fw-bold text-dark mb-3">
+            <i class="bi bi-pie-chart-fill text-primary me-2"></i>Topic & Section Breakdown
+        </h5>
+        <div class="row g-3">
+            <div th:each="entry : ${result.categoryScores}" class="col-md-4">
+                <div class="p-3 bg-light rounded-3 border">
+                    <div class="fw-semibold text-dark" th:text="${entry.key}">Quantitative</div>
+                    <div class="text-success fw-bold fs-5" th:text="${entry.value} + ' Correct'">3 Correct</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Detailed 10-Question Review -->
+    <div class="card p-4 border shadow-sm rounded-4 bg-white mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
+            <h5 class="fw-bold text-dark mb-0">
+                <i class="bi bi-journal-check text-success me-2"></i>Complete Question-by-Question Review (10 Questions)
+            </h5>
+            <span class="badge bg-light text-muted border">Verified Answer Keys & Explanations</span>
+        </div>
+
+        <div class="d-flex flex-column gap-4">
+            <div th:each="q : ${result.questionReviews}" class="question-review-card p-4 bg-white"
+                 th:style="${q.isCorrect} ? 'border-color: #86efac;' : (${!q.isAnswered} ? 'border-color: #fde047;' : 'border-color: #fca5a5;')">
+                
+                <!-- Question Top Meta -->
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div>
+                        <span class="badge bg-dark text-white px-2 py-1 me-2" th:text="'Q' + ${q.questionNumber}">Q1</span>
+                        <span class="badge bg-light text-secondary border me-1" th:text="${q.category}">Quantitative</span>
+                        <span class="badge bg-light text-muted border" th:text="${q.subTopic}">Profit & Loss</span>
+                    </div>
+
+                    <!-- Status Pill -->
+                    <div>
+                        <span th:if="${q.isCorrect}" class="badge bg-success px-3 py-2">
+                            <i class="bi bi-check-circle-fill me-1"></i> Correct (+1.0)
+                        </span>
+                        <span th:if="${!q.isCorrect and q.isAnswered}" class="badge bg-danger px-3 py-2">
+                            <i class="bi bi-x-circle-fill me-1"></i> Incorrect (0.0)
+                        </span>
+                        <span th:if="${!q.isAnswered}" class="badge bg-warning text-dark px-3 py-2">
+                            <i class="bi bi-dash-circle-fill me-1"></i> Unanswered (0.0)
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Question Statement -->
+                <h6 class="fw-semibold text-dark mb-3 lh-base" th:text="${q.question}">
+                    Question text goes here?
+                </h6>
+
+                <!-- 4 Options Review -->
+                <div class="row g-2 mb-3">
+                    <!-- Option A -->
+                    <div class="col-md-6">
+                        <div class="opt-pill"
+                             th:classappend="${q.correctOption == 'A'} ? ' opt-correct' : (${q.selectedOption == 'A' and !q.isCorrect} ? ' opt-wrong-selected' : '')">
+                            <strong>A.</strong>
+                            <span class="flex-grow-1" th:text="${q.optionA}">Option A text</span>
+                            <span th:if="${q.selectedOption == 'A'}" class="badge bg-dark text-white ms-auto">Your Choice</span>
+                            <span th:if="${q.correctOption == 'A'}" class="badge bg-success ms-auto"><i class="bi bi-check2"></i> Correct Key</span>
+                        </div>
+                    </div>
+
+                    <!-- Option B -->
+                    <div class="col-md-6">
+                        <div class="opt-pill"
+                             th:classappend="${q.correctOption == 'B'} ? ' opt-correct' : (${q.selectedOption == 'B' and !q.isCorrect} ? ' opt-wrong-selected' : '')">
+                            <strong>B.</strong>
+                            <span class="flex-grow-1" th:text="${q.optionB}">Option B text</span>
+                            <span th:if="${q.selectedOption == 'B'}" class="badge bg-dark text-white ms-auto">Your Choice</span>
+                            <span th:if="${q.correctOption == 'B'}" class="badge bg-success ms-auto"><i class="bi bi-check2"></i> Correct Key</span>
+                        </div>
+                    </div>
+
+                    <!-- Option C -->
+                    <div class="col-md-6">
+                        <div class="opt-pill"
+                             th:classappend="${q.correctOption == 'C'} ? ' opt-correct' : (${q.selectedOption == 'C' and !q.isCorrect} ? ' opt-wrong-selected' : '')">
+                            <strong>C.</strong>
+                            <span class="flex-grow-1" th:text="${q.optionC}">Option C text</span>
+                            <span th:if="${q.selectedOption == 'C'}" class="badge bg-dark text-white ms-auto">Your Choice</span>
+                            <span th:if="${q.correctOption == 'C'}" class="badge bg-success ms-auto"><i class="bi bi-check2"></i> Correct Key</span>
+                        </div>
+                    </div>
+
+                    <!-- Option D -->
+                    <div class="col-md-6">
+                        <div class="opt-pill"
+                             th:classappend="${q.correctOption == 'D'} ? ' opt-correct' : (${q.selectedOption == 'D' and !q.isCorrect} ? ' opt-wrong-selected' : '')">
+                            <strong>D.</strong>
+                            <span class="flex-grow-1" th:text="${q.optionD}">Option D text</span>
+                            <span th:if="${q.selectedOption == 'D'}" class="badge bg-dark text-white ms-auto">Your Choice</span>
+                            <span th:if="${q.correctOption == 'D'}" class="badge bg-success ms-auto"><i class="bi bi-check2"></i> Correct Key</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Explanation Box -->
+                <div class="p-3 bg-light rounded-3 border">
+                    <div class="fw-semibold text-success small mb-1">
+                        <i class="bi bi-lightbulb-fill text-warning me-1"></i> Step-by-Step Explanation
+                    </div>
+                    <div class="text-secondary small" th:text="${q.explanation}">
+                        Explanation details go here.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

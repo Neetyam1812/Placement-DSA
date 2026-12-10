@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Frequently Asked Questions')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="container py-5 max-w-1000">
+    <!-- Hero Header -->
+    <div class="text-center mb-5">
+        <span class="badge bg-primary bg-opacity-10 text-primary px-3 py-2 mb-3 rounded-pill">
+            <i class="bi bi-question-circle me-1"></i> FAQ
+        </span>
+        <h1 class="fw-bold mb-3">Frequently Asked Questions</h1>
+        <p class="text-muted lead">Find answers to the most common questions about Placement DSA.</p>
+    </div>
+
+    <!-- FAQ Accordion -->
+    <div class="accordion" id="faqAccordion">
+
+        <!-- FAQ 1 -->
+        <div class="accordion-item border rounded-3 mb-3 shadow-sm">
+            <h2 class="accordion-header">
+                <button class="accordion-button fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq1" aria-expanded="true">
+                    <i class="bi bi-info-circle text-primary me-2"></i> What is Placement DSA?
+                </button>
+            </h2>
+            <div id="faq1" class="accordion-collapse collapse show" data-bs-parent="#faqAccordion">
+                <div class="accordion-body text-muted">
+                    Placement DSA is an intelligent placement preparation platform designed for college students. It offers a curated library of DSA problems, timed aptitude tests, AI-powered mock interviews, and academic paper generation tools. The platform tracks your progress and provides personalized study recommendations to help you prepare effectively for campus placements and technical interviews.
+                </div>
+            </div>
+        </div>
+
+        <!-- FAQ 2 -->
+        <div class="accordion-item border rounded-3 mb-3 shadow-sm">
+            <h2 class="accordion-header">
+                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq2">
+                    <i class="bi bi-currency-dollar text-success me-2"></i> Is the platform free to use?
+                </button>
+            </h2>
+            <div id="faq2" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                <div class="accordion-body text-muted">
+                    Yes, Placement DSA is completely free for students. All features including the problem library, aptitude tests, mock interviews, paper generator, and progress tracking are available at no cost. Simply create an account and start preparing for your placements right away.
+                </div>
+            </div>
+        </div>
+
+        <!-- FAQ 3 -->
+        <div class="accordion-item border rounded-3 mb-3 shadow-sm">
+            <h2 class="accordion-header">
+                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq3">
+                    <i class="bi bi-fire text-warning me-2"></i> How does the daily challenge work?
+                </button>
+            </h2>
+            <div id="faq3" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                <div class="accordion-body text-muted">
+                    Every day, the platform presents a new DSA problem as the daily challenge. It is designed to maintain your learning streak and ensure consistent practice. The problem rotates daily and covers various topics and difficulty levels. Completing the daily challenge contributes to your streak counter and progress statistics displayed on your dashboard.
+                </div>
+            </div>
+        </div>
+
+        <!-- FAQ 4 -->
+        <div class="accordion-item border rounded-3 mb-3 shadow-sm">
+            <h2 class="accordion-header">
+                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq4">
+                    <i class="bi bi-code-slash text-primary me-2"></i> What programming languages are supported?
+                </button>
+            </h2>
+            <div id="faq4" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                <div class="accordion-body text-muted">
+                    The coding environment supports Java, Python, C, and C++. You can select your preferred language before writing and running your solution. Code is executed in a secure, sandboxed environment with time and memory limits to simulate real interview conditions. Each language has its own execution provider optimized for competitive programming scenarios.
+                </div>
+            </div>
+        </div>
+
+        <!-- FAQ 5 -->
+        <div class="accordion-item border rounded-3 mb-3 shadow-sm">
+            <h2 class="accordion-header">
+                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq5">
+                    <i class="bi bi-pencil-square text-warning me-2"></i> How does the aptitude test work?
+                </button>
+            </h2>
+            <div id="faq5" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                <div class="accordion-body text-muted">
+                    The aptitude test system generates a fresh set of 10 questions each time you start a new exam. You can choose from categories like Logical Reasoning, Verbal Ability, Quantitative Aptitude, or Mixed. Each exam has a timer, and you can navigate between questions, mark them for review, or submit at any time. When the timer expires, your answers are automatically submitted. Results include your score, correct/wrong breakdown, and explanations for each question.
+                </div>
+            </div>
+        </div>
+
+        <!-- FAQ 6 -->
+        <div class="accordion-item border rounded-3 mb-3 shadow-sm">
+            <h2 class="accordion-header">
+                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq6">
+                    <i class="bi bi-person-video3 text-info me-2"></i> What is the AI Mock Interview?
+                </button>
+            </h2>
+            <div id="faq6" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                <div class="accordion-body text-muted">
+                    The AI Mock Interview simulates a real placement interview experience. You select a company, interview type (Technical, HR, or Behavioral), and difficulty level. The AI interviewer asks contextual questions and follow-ups based on your responses. At the end, you receive a detailed score report with feedback on each answer, an overall performance rating, and suggestions for improvement. Your interview history is saved for future reference.
+                </div>
+            </div>
+        </div>
+
+        <!-- FAQ 7 -->
+        <div class="accordion-item border rounded-3 mb-3 shadow-sm">
+            <h2 class="accordion-header">
+                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq7">
+                    <i class="bi bi-file-earmark-text text-success me-2"></i> How does the Paper Generator work?
+                </button>
+            </h2>
+            <div id="faq7" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                <div class="accordion-body text-muted">
+                    The Paper Generator creates academic question papers in a 4-step process. First, select your language (English, Hindi, or Gujarati). Then configure the subject, topic, academic level, difficulty, question types, number of questions, total marks, and duration. The AI generates a complete question paper with an answer key. You can preview, save, and print the generated paper. Each generation produces unique content.
+                </div>
+            </div>
+        </div>
+
+        <!-- FAQ 8 -->
+        <div class="accordion-item border rounded-3 mb-3 shadow-sm">
+            <h2 class="accordion-header">
+                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq8">
+                    <i class="bi bi-graph-up-arrow text-primary me-2"></i> How is my progress tracked?
+                </button>
+            </h2>
+            <div id="faq8" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                <div class="accordion-body text-muted">
+                    Your progress is automatically tracked across all activities on the platform. The dashboard shows your learning streak, problems solved, accuracy rate, and overall placement readiness score. The Progress page provides detailed analytics including difficulty breakdown, topic mastery, and a personalized 7-day study roadmap. All data is computed from your actual submissions, test results, and interview scores stored in the database.
+                </div>
+            </div>
+        </div>
+
+        <!-- FAQ 9 -->
+        <div class="accordion-item border rounded-3 mb-3 shadow-sm">
+            <h2 class="accordion-header">
+                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq9">
+                    <i class="bi bi-phone text-info me-2"></i> Can I use this on mobile devices?
+                </button>
+            </h2>
+            <div id="faq9" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                <div class="accordion-body text-muted">
+                    Yes, Placement DSA is fully responsive and works on mobile phones, tablets, laptops, and desktops. The layout adapts to your screen size, with touch-friendly navigation and properly stacked components on smaller screens. For the best coding experience, we recommend using a laptop or desktop, but all other features like aptitude tests, mock interviews, and paper generation work well on mobile devices.
+                </div>
+            </div>
+        </div>
+
+        <!-- FAQ 10 -->
+        <div class="accordion-item border rounded-3 mb-3 shadow-sm">
+            <h2 class="accordion-header">
+                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq10">
+                    <i class="bi bi-key text-danger me-2"></i> How do I reset my password?
+                </button>
+            </h2>
+            <div id="faq10" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                <div class="accordion-body text-muted">
+                    Currently, password reset is managed through your account administrator. If you have forgotten your password, please contact your institution's platform administrator for assistance. For security, passwords are stored using BCrypt encryption and cannot be retrieved — they can only be reset. We recommend using a strong, memorable password when you register.
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Help Link -->
+    <div class="text-center mt-5">
+        <p class="text-muted">Still have questions?</p>
+        <a th:href="@{/help}" class="btn btn-brand-primary px-4 py-2">
+            <i class="bi bi-life-preserver me-1"></i> Visit Help &amp; Support
+        </a>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Sign In')}"></head>
+<body class="auth-page">
+
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main class="auth-wrapper">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-12 col-sm-10 col-md-8 col-lg-5">
+                <div class="card auth-card p-4 p-md-5">
+                    <div class="text-center mb-4">
+                        <div class="auth-brand-pill">
+                            <span class="auth-brand-icon" aria-hidden="true"><i class="bi bi-code-square"></i></span>
+                            <span>Placement DSA</span>
+                        </div>
+                        <h1 class="h3 auth-title mb-1">Welcome Back</h1>
+                        <p class="auth-subtitle mb-0">Sign in to continue your DSA &amp; placement preparation.</p>
+                    </div>
+
+                    <!-- Feedback Alerts -->
+                    <div th:if="${param.error}" class="alert alert-danger py-2 small mb-3" role="alert">
+                        <i class="bi bi-exclamation-triangle-fill me-1"></i> Invalid username/email or password.
+                    </div>
+                    <div th:if="${param.disabled}" class="alert alert-danger py-2 small mb-3" role="alert">
+                        <i class="bi bi-slash-circle-fill me-1"></i> Your account has been disabled by an administrator.
+                    </div>
+                    <div th:if="${param.verified}" class="alert alert-success py-2 small mb-3" role="status">
+                        <i class="bi bi-check-circle-fill me-1"></i> Email verified successfully. You can now sign in.
+                    </div>
+                    <div th:if="${param.resetSuccess}" class="alert alert-success py-2 small mb-3" role="status">
+                        <i class="bi bi-shield-check me-1"></i> Password updated successfully. Sign in with your new password.
+                    </div>
+                    <div th:if="${param.unverified}" class="alert alert-warning py-2 small mb-3" role="alert">
+                        <i class="bi bi-shield-exclamation me-1"></i> Your email address is not verified yet.
+                        <div class="mt-1">
+                            <a th:href="@{/verify-email(email=${param.email})}" class="fw-bold text-decoration-underline">
+                                Verify your email now &rarr;
+                            </a>
+                        </div>
+                    </div>
+                    <div th:if="${param.logout}" class="alert alert-info py-2 small mb-3" role="status">
+                        <i class="bi bi-info-circle-fill me-1"></i> You have signed out safely.
+                    </div>
+
+                    <form th:action="@{/login}" method="post" id="loginForm">
+                        <div class="mb-3">
+                            <label for="username" class="form-label">Username or Email Address</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-person-badge"></i></span>
+                                <input type="text" id="username" name="username" class="form-control"
+                                       placeholder="Enter your username or email address" required autocomplete="username" autofocus>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label for="password" class="form-label mb-0">Password</label>
+                                <a th:href="@{/forgot-password}" class="auth-link small">Forgot Password?</a>
+                            </div>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                                <input type="password" id="password" name="password" class="form-control"
+                                       placeholder="Enter your password" required autocomplete="current-password">
+                                <button type="button" class="btn btn-pwd-toggle" onclick="togglePasswordVisibility('password', this)"
+                                        aria-label="Show password" aria-pressed="false">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="d-grid mb-3">
+                            <button type="submit" class="btn btn-auth-primary" id="loginBtn">
+                                <span class="login-text">Sign In</span>
+                                <span class="login-spinner d-none"><span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> Signing In...</span>
+                            </button>
+                        </div>
+
+                        <div class="text-center small auth-support-text pt-3 border-top">
+                            New to Placement DSA? <a th:href="@{/register}" class="auth-link">Create Account</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+
+<script>
+function togglePasswordVisibility(fieldId, btn) {
+    var input = document.getElementById(fieldId);
+    var icon = btn.querySelector('i');
+    if (input.type === 'password') {
+        input.type = 'text';
+        icon.classList.replace('bi-eye', 'bi-eye-slash');
+        btn.setAttribute('aria-label', 'Hide password');
+        btn.setAttribute('aria-pressed', 'true');
+    } else {
+        input.type = 'password';
+        icon.classList.replace('bi-eye-slash', 'bi-eye');
+        btn.setAttribute('aria-label', 'Show password');
+        btn.setAttribute('aria-pressed', 'false');
+    }
+}
+
+document.getElementById('loginForm').addEventListener('submit', function() {
+    var btn = document.getElementById('loginBtn');
+    btn.querySelector('.login-text').classList.add('d-none');
+    btn.querySelector('.login-spinner').classList.remove('d-none');
+    btn.disabled = true;
+});
+</script>
+</body>
+</html>

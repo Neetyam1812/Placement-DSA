@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Practice Problems')}"></head>
+<body>
+
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="dashboard-layout">
+    <aside th:replace="~{fragments/layout :: sidebar('problems')}"></aside>
+
+    <main class="main-content">
+        <div class="container-fluid max-w-1200">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-2 border-bottom">
+                <div>
+                    <h3 class="fw-bold mb-1">Practice Problems</h3>
+                    <p class="text-muted mb-0 small">Master interview-level Data Structures & Algorithms step-by-step.</p>
+                </div>
+                <a th:href="@{/daily-challenge}" class="btn btn-brand-primary btn-sm"><i class="bi bi-fire me-1"></i> Today's Challenge</a>
+            </div>
+
+            <!-- Filters & Search Bar -->
+            <div class="card p-3 border shadow-sm rounded-4 mb-4 bg-white">
+                <form th:action="@{/problems}" method="get" class="row g-2 align-items-center">
+                    <div class="col-md-5">
+                        <div class="input-group">
+                            <span class="input-group-text bg-light"><i class="bi bi-search"></i></span>
+                            <input type="text" name="search" th:value="${selectedSearch}" class="form-control" placeholder="Search by problem title or keyword...">
+                        </div>
+                    </div>
+
+                    <div class="col-md-3">
+                        <select name="difficulty" class="form-select">
+                            <option value="">All Difficulties</option>
+                            <option value="Easy" th:selected="${selectedDifficulty == 'Easy'}">Easy</option>
+                            <option value="Medium" th:selected="${selectedDifficulty == 'Medium'}">Medium</option>
+                            <option value="Hard" th:selected="${selectedDifficulty == 'Hard'}">Hard</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-3">
+                        <select name="topic" class="form-select">
+                            <option value="">All Topics</option>
+                            <option th:each="t : ${topics}" th:value="${t}" th:text="${t}" th:selected="${selectedTopic == t}"></option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-1 d-grid">
+                        <button type="submit" class="btn btn-outline-custom">Filter</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Problems Table -->
+            <div class="card border shadow-sm rounded-4 overflow-hidden bg-white">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr class="small text-muted text-uppercase">
+                                <th style="width: 5%;">#</th>
+                                <th style="width: 35%;">Title</th>
+                                <th style="width: 15%;">Topic</th>
+                                <th style="width: 15%;">Difficulty</th>
+                                <th style="width: 20%;">Companies</th>
+                                <th style="width: 10%; text-align: right;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="p, iter : ${problems}">
+                                <td class="text-muted fw-bold" th:text="${iter.count}">1</td>
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <a th:href="@{'/solve/' + ${p.id}}" class="fw-bold text-dark text-decoration-none hover-primary" th:text="${p.title}">
+                                            Two Sum
+                                        </a>
+                                        <span th:if="${solvedProblemIds != null and #sets.contains(solvedProblemIds, p.id)}" class="badge bg-success small">
+                                            <i class="bi bi-check-circle-fill me-1"></i>Solved
+                                        </span>
+                                        <span th:if="${(solvedProblemIds == null or !#sets.contains(solvedProblemIds, p.id)) and attemptedProblemIds != null and #sets.contains(attemptedProblemIds, p.id)}" class="badge bg-warning text-dark small">
+                                            Attempted
+                                        </span>
+                                    </div>
+                                    <div class="mt-1" th:if="${p.sourceType != null}">
+                                        <span class="badge bg-light text-secondary border small" style="font-size: 0.7rem;">
+                                            <i class="bi bi-shield-check text-success me-1"></i>
+                                            <span th:text="${p.sourceType.displayName}">Community Reported</span>
+                                        </span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="badge badge-tag" th:text="${p.topic}">Arrays</span>
+                                </td>
+                                <td>
+                                    <span th:if="${p.difficulty != null and (p.difficulty.equalsIgnoreCase('Easy') or p.difficulty.equalsIgnoreCase('Beginner'))}" class="badge badge-easy">Easy</span>
+                                    <span th:if="${p.difficulty != null and (p.difficulty.equalsIgnoreCase('Medium') or p.difficulty.equalsIgnoreCase('Intermediate'))}" class="badge badge-medium">Medium</span>
+                                    <span th:if="${p.difficulty != null and (p.difficulty.equalsIgnoreCase('Hard') or p.difficulty.equalsIgnoreCase('Advanced'))}" class="badge badge-hard">Hard</span>
+                                </td>
+                                <td>
+                                    <div class="d-flex flex-wrap gap-1">
+                                        <span th:each="c : ${p.companies}" class="badge badge-company" th:text="${c.name}">Amazon</span>
+                                        <span th:if="${p.companies == null or p.companies.isEmpty()}" class="badge bg-light text-muted">General</span>
+                                    </div>
+                                </td>
+                                <td style="text-align: right;">
+                                    <a th:href="@{'/solve/' + ${p.id}}" class="btn btn-sm btn-outline-primary">
+                                        Solve <i class="bi bi-arrow-right"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(problems)}">
+                                <td colspan="6" class="text-center py-5 text-muted">
+                                    <i class="bi bi-inbox fs-1 d-block mb-2 text-muted"></i>
+                                    <h5>No problems found</h5>
+                                    <p class="small">Try clearing search filters or browse all topics.</p>
+                                    <a th:href="@{/problems}" class="btn btn-sm btn-outline-custom">Clear Filters</a>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

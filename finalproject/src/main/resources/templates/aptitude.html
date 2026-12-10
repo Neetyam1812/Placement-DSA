@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Dynamic Aptitude Examination System')}"></head>
+<body>
+
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="dashboard-layout">
+    <aside th:replace="~{fragments/layout :: sidebar('aptitude')}"></aside>
+
+    <main class="main-content">
+        <div class="container-fluid max-w-1200 py-3">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-3 border-bottom">
+                <div>
+                    <h3 class="fw-bold mb-1 text-dark">
+                        <i class="bi bi-patch-question-fill text-primary me-2"></i>Aptitude Examination System
+                    </h3>
+                    <p class="text-muted mb-0 small">
+                        Professional, dynamic placement examinations. Exactly <strong>10 questions</strong> per test, timer-controlled, with fresh unseen papers generated on every attempt.
+                    </p>
+                </div>
+                <div class="mt-2 mt-md-0 d-flex gap-2">
+                    <a th:href="@{/aptitude/history}" class="btn btn-outline-secondary btn-sm">
+                        <i class="bi bi-clock-history me-1"></i> Examination History
+                    </a>
+                    <span class="badge bg-primary bg-opacity-10 text-primary border border-primary px-3 py-2 d-flex align-items-center">
+                        <i class="bi bi-database-check me-1"></i> <span th:text="${questionsCount} + ' Verified Questions'">90+ Questions Bank</span>
+                    </span>
+                </div>
+            </div>
+
+            <!-- Configuration & Quick Start Card -->
+            <div class="card p-4 border shadow-sm rounded-4 mb-4 bg-white">
+                <h5 class="fw-bold mb-3 text-dark">
+                    <i class="bi bi-sliders me-2 text-primary"></i>Start a Fresh 10-Question Examination
+                </h5>
+                <form id="startExamForm" th:action="@{/aptitude/start}" method="GET" class="row g-3 align-items-end">
+                    <div class="col-md-5">
+                        <label class="form-label fw-semibold small text-muted">Select Examination Category</label>
+                        <select name="category" id="examCategory" class="form-select form-select-lg">
+                            <option value="Mixed Aptitude Test">Mixed Aptitude Test (4 Quant, 3 Logical, 3 Verbal)</option>
+                            <option value="Quantitative Aptitude">Quantitative Aptitude</option>
+                            <option value="Logical Reasoning">Logical Reasoning (LR)</option>
+                            <option value="Verbal Ability">Verbal Ability</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold small text-muted">Select Difficulty</label>
+                        <select name="difficulty" id="examDifficulty" class="form-select form-select-lg">
+                            <option value="Medium">Medium (Standard MNC Placement)</option>
+                            <option value="Easy">Easy (Fundamental Screening)</option>
+                            <option value="Hard">Hard (Advanced Level)</option>
+                            <option value="Mixed">Mixed Difficulty (Easy + Med + Hard)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <button type="submit" class="btn btn-brand-primary btn-lg w-100 d-flex align-items-center justify-content-center gap-2">
+                            <i class="bi bi-play-circle-fill"></i> Start Exam (15 Mins)
+                        </button>
+                    </div>
+                </form>
+                <div class="mt-3 d-flex flex-wrap gap-4 text-muted small pt-2 border-top">
+                    <span><i class="bi bi-check-circle-fill text-success me-1"></i> Exactly 10 questions</span>
+                    <span><i class="bi bi-stopwatch text-danger me-1"></i> 15-minute backend-verified timer</span>
+                    <span><i class="bi bi-arrow-repeat text-info me-1"></i> Fresh unseen questions on every attempt</span>
+                    <span><i class="bi bi-shield-check text-primary me-1"></i> Verified answer keys & explanations</span>
+                </div>
+            </div>
+
+            <!-- 4 Category Cards -->
+            <div class="row g-4 mb-4">
+                <!-- Quantitative -->
+                <div class="col-md-6 col-lg-3">
+                    <div class="card p-4 border shadow-sm rounded-4 h-100 bg-white d-flex flex-column">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <div class="badge bg-primary bg-opacity-10 text-primary p-3 rounded-circle fs-4">
+                                <i class="bi bi-calculator"></i>
+                            </div>
+                            <span class="badge bg-light text-muted border">10 MCQs • 15 Mins</span>
+                        </div>
+                        <h5 class="fw-bold mb-2">Quantitative Aptitude</h5>
+                        <p class="text-muted small flex-grow-1">
+                            Percentages, Profit & Loss, Simple & Compound Interest, Time & Work, Speed Distance, Mixtures, Permutations, and Probability.
+                        </p>
+                        <a th:href="@{/aptitude/start(category='Quantitative Aptitude', difficulty='Medium')}" class="btn btn-outline-primary w-100 mt-2">
+                            Take Quant Test <i class="bi bi-arrow-right"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Logical Reasoning -->
+                <div class="col-md-6 col-lg-3">
+                    <div class="card p-4 border shadow-sm rounded-4 h-100 bg-white d-flex flex-column">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <div class="badge bg-warning bg-opacity-10 text-warning p-3 rounded-circle fs-4">
+                                <i class="bi bi-puzzle"></i>
+                            </div>
+                            <span class="badge bg-light text-muted border">10 MCQs • 15 Mins</span>
+                        </div>
+                        <h5 class="fw-bold mb-2">Logical Reasoning</h5>
+                        <p class="text-muted small flex-grow-1">
+                            Number & Letter Series, Syllogisms, Blood Relations, Coding-Decoding, Seating Arrangements, Direction Sense, and Puzzles.
+                        </p>
+                        <a th:href="@{/aptitude/start(category='Logical Reasoning', difficulty='Medium')}" class="btn btn-outline-warning text-dark w-100 mt-2">
+                            Take Logical Test <i class="bi bi-arrow-right"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Verbal Ability -->
+                <div class="col-md-6 col-lg-3">
+                    <div class="card p-4 border shadow-sm rounded-4 h-100 bg-white d-flex flex-column">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <div class="badge bg-info bg-opacity-10 text-info p-3 rounded-circle fs-4">
+                                <i class="bi bi-spellcheck"></i>
+                            </div>
+                            <span class="badge bg-light text-muted border">10 MCQs • 15 Mins</span>
+                        </div>
+                        <h5 class="fw-bold mb-2">Verbal Ability</h5>
+                        <p class="text-muted small flex-grow-1">
+                            Grammar rules, Vocabulary, Synonyms & Antonyms, Sentence Correction, Spotting Errors, Idioms, and Reading Comprehension.
+                        </p>
+                        <a th:href="@{/aptitude/start(category='Verbal Ability', difficulty='Medium')}" class="btn btn-outline-info w-100 mt-2">
+                            Take Verbal Test <i class="bi bi-arrow-right"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Mixed Aptitude -->
+                <div class="col-md-6 col-lg-3">
+                    <div class="card p-4 border shadow-sm rounded-4 h-100 bg-white d-flex flex-column border-primary">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <div class="badge bg-success bg-opacity-10 text-success p-3 rounded-circle fs-4">
+                                <i class="bi bi-layers-fill"></i>
+                            </div>
+                            <span class="badge bg-primary text-white">Full Mock</span>
+                        </div>
+                        <h5 class="fw-bold mb-2">Mixed Aptitude Test</h5>
+                        <p class="text-muted small flex-grow-1">
+                            Simulates full MNC screening rounds. Balanced mix of 4 Quantitative, 3 Logical Reasoning, and 3 Verbal Ability questions.
+                        </p>
+                        <a th:href="@{/aptitude/start(category='Mixed Aptitude Test', difficulty='Mixed')}" class="btn btn-brand-primary w-100 mt-2">
+                            Take Mixed Test <i class="bi bi-arrow-right"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Available Preset Assessments Table -->
+            <div class="card border shadow-sm rounded-4 overflow-hidden bg-white mb-4">
+                <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                    <h5 class="fw-bold mb-0">Placement Assessment Catalog</h5>
+                    <span class="badge bg-light text-muted">Auto-Regenerates Unseen Questions</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr class="small text-muted text-uppercase">
+                                <th>Test Module</th>
+                                <th>Category</th>
+                                <th>Questions</th>
+                                <th>Time Limit</th>
+                                <th>Difficulty</th>
+                                <th style="text-align: right;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="t : ${tests}">
+                                <td>
+                                    <div class="fw-bold text-dark" th:text="${t.title}">Test Title</div>
+                                    <div class="text-muted small" th:text="${t.description}">Description</div>
+                                </td>
+                                <td><span class="badge badge-tag" th:text="${t.category}">Comprehensive</span></td>
+                                <td><span class="badge bg-light text-dark border">10 MCQs</span></td>
+                                <td>15 Mins</td>
+                                <td>
+                                    <span th:if="${t.difficulty == 'Easy'}" class="badge badge-easy">Easy</span>
+                                    <span th:if="${t.difficulty == 'Medium'}" class="badge badge-medium">Medium</span>
+                                    <span th:if="${t.difficulty == 'Hard'}" class="badge badge-hard">Hard</span>
+                                </td>
+                                <td style="text-align: right;">
+                                    <a th:href="@{'/aptitude/start?category=' + ${t.category} + '&difficulty=' + ${t.difficulty}}" class="btn btn-sm btn-brand-primary">
+                                        Launch Test <i class="bi bi-arrow-right"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Recent Attempt Summary (if any) -->
+            <div th:if="${userHistory != null and !#lists.isEmpty(userHistory)}" class="card p-4 border shadow-sm rounded-4 bg-white mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold text-dark mb-0"><i class="bi bi-trophy text-warning me-2"></i>Your Recent Test Scores</h5>
+                    <a th:href="@{/aptitude/history}" class="btn btn-sm btn-outline-secondary">View All Past Attempts</a>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr class="small text-muted">
+                                <th>Category</th>
+                                <th>Difficulty</th>
+                                <th>Score (out of 10)</th>
+                                <th>Accuracy</th>
+                                <th>Status</th>
+                                <th>Date</th>
+                                <th style="text-align: right;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="h, iter : ${userHistory}" th:if="${iter.index < 3}">
+                                <td class="fw-semibold text-dark" th:text="${h.category}">Mixed</td>
+                                <td th:text="${h.difficulty}">Medium</td>
+                                <td><strong th:text="${h.score} + ' / 10'">8 / 10</strong></td>
+                                <td th:text="${h.accuracy} + '%'">80%</td>
+                                <td>
+                                    <span th:if="${h.performanceStatus == 'PASS'}" class="badge bg-success">PASS</span>
+                                    <span th:if="${h.performanceStatus == 'NEEDS_IMPROVEMENT'}" class="badge bg-warning text-dark">NEEDS IMPROVEMENT</span>
+                                    <span th:if="${h.performanceStatus == 'FAIL'}" class="badge bg-danger">FAIL</span>
+                                </td>
+                                <td class="small text-muted" th:text="${#temporals.format(h.completedAt != null ? h.completedAt : h.startTime, 'dd MMM yyyy, HH:mm')}">Date</td>
+                                <td style="text-align: right;">
+                                    <a th:href="@{'/aptitude/result/' + ${h.id}}" class="btn btn-sm btn-outline-primary">Review <i class="bi bi-arrow-right"></i></a>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>
